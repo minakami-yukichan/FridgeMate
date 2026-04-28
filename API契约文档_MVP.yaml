@@ -1,0 +1,1016 @@
+openapi: "3.0.3"
+info:
+  title: 智能食材菜谱推荐 API
+  version: "1.1.0-mvp"
+  description: |
+    基于库存食材的智能菜品推荐 App 后端接口契约（MVP 简化版）。
+    目标是满足课程项目展示、前后端联调和后端实现对齐，不追求企业级代码生成完整度。
+
+    约定：
+    - server 不包含 /api，所有 path 自身以 /api 开头。
+    - register/login 不需要登录，其余接口默认需要 Bearer JWT。
+    - 所有接口统一返回 { code, message, data }。
+    - 成功时 code=0；删除成功或无返回内容时 data=null。
+
+servers:
+  - url: http://localhost:8080
+    description: 本地开发环境
+
+security:
+  - BearerAuth: []
+
+tags:
+  - { name: 用户, description: 注册、登录、个人资料 }
+  - { name: 首页, description: 首页推荐聚合 }
+  - { name: 库存, description: 食材库存管理 }
+  - { name: 推荐, description: 库存推荐、对话推荐、套餐推荐 }
+  - { name: 菜谱, description: 菜谱搜索与详情 }
+  - { name: 收藏, description: 菜谱收藏 }
+  - { name: 历史, description: 烹饪历史与库存扣减 }
+  - { name: 购物清单, description: 缺失食材购物清单 }
+
+components:
+  securitySchemes:
+    BearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+
+  parameters:
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, default: 1, minimum: 1 }
+      description: 页码
+    PageSize:
+      name: page_size
+      in: query
+      schema: { type: integer, default: 20, minimum: 1, maximum: 100 }
+      description: 每页条数
+
+  responses:
+    BadRequest:
+      description: 请求参数错误
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+          example: { code: 4000, message: "bad request", data: null }
+    Unauthorized:
+      description: 未登录或 token 无效
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+          example: { code: 4010, message: "unauthorized", data: null }
+    NotFound:
+      description: 资源不存在
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+          example: { code: 4040, message: "not found", data: null }
+    InternalServerError:
+      description: 服务端错误；依赖 LLM 的接口未配置时返回 code=5000
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+          example: { code: 5001, message: "internal server error", data: null }
+
+  schemas:
+    ApiResponse:
+      type: object
+      required: [code, message, data]
+      properties:
+        code: { type: integer, description: "业务码，0=成功" }
+        message: { type: string }
+        data: { nullable: true, description: "业务数据；无数据时为 null" }
+
+    ErrorResponse:
+      allOf:
+        - $ref: "#/components/schemas/ApiResponse"
+        - type: object
+          properties:
+            code: { type: integer, enum: [4000, 4010, 4040, 5000, 5001] }
+            data: { type: object, nullable: true, example: null }
+
+    PaginatedData:
+      type: object
+      required: [list, total, page, page_size, has_more]
+      properties:
+        list: { type: array, items: {} }
+        total: { type: integer }
+        page: { type: integer }
+        page_size: { type: integer }
+        has_more: { type: boolean }
+
+    NullDataResponse:
+      allOf:
+        - $ref: "#/components/schemas/ApiResponse"
+        - type: object
+          properties:
+            data: { type: object, nullable: true, example: null }
+
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string, minLength: 2, maxLength: 20 }
+        password: { type: string, minLength: 6, maxLength: 32, format: password }
+
+    RegisterRequest:
+      allOf:
+        - $ref: "#/components/schemas/LoginRequest"
+        - type: object
+          properties:
+            email: { type: string, format: email }
+
+    UserProfile:
+      type: object
+      required: [user_id, username, email, preferred_cuisines, preferred_flavors, diet_goal, food_allergies, disliked_ingredients]
+      properties:
+        user_id: { type: string }
+        username: { type: string }
+        email: { type: string, nullable: true }
+        preferred_cuisines: { type: array, items: { type: string } }
+        preferred_flavors: { type: array, items: { type: string } }
+        diet_goal: { type: string, enum: ["减脂", "高蛋白", "清淡", "无"] }
+        food_allergies: { type: array, items: { type: string } }
+        disliked_ingredients: { type: array, items: { type: string } }
+
+    ProfileUpdateRequest:
+      type: object
+      description: 所有字段可选，只传需要更新的字段
+      properties:
+        preferred_cuisines: { type: array, items: { type: string } }
+        preferred_flavors: { type: array, items: { type: string } }
+        diet_goal: { type: string, enum: ["减脂", "高蛋白", "清淡", "无"] }
+        food_allergies: { type: array, items: { type: string } }
+        disliked_ingredients: { type: array, items: { type: string } }
+
+    InventoryItem:
+      type: object
+      required: [inventory_id, ingredient_name, ingredient_category, quantity, unit, purchase_date, expiry_date, status, notes]
+      properties:
+        inventory_id: { type: string }
+        ingredient_name: { type: string }
+        ingredient_category: { type: string, enum: ["蔬菜", "肉类", "海鲜", "调料", "主食", "饮品", "其他"] }
+        quantity: { type: number, minimum: 0 }
+        unit: { type: string, example: "个" }
+        purchase_date: { type: string, format: date, nullable: true }
+        expiry_date: { type: string, format: date, nullable: true }
+        status: { type: string, enum: ["fresh", "low", "empty", "expiring", "expired"], description: "服务端计算" }
+        notes: { type: string, nullable: true }
+
+    InventoryAddRequest:
+      type: object
+      required: [ingredient_name, ingredient_category, quantity, unit]
+      properties:
+        ingredient_name: { type: string }
+        ingredient_category: { type: string, enum: ["蔬菜", "肉类", "海鲜", "调料", "主食", "饮品", "其他"] }
+        quantity: { type: number, minimum: 0, exclusiveMinimum: true }
+        unit: { type: string }
+        purchase_date: { type: string, format: date }
+        expiry_date: { type: string, format: date }
+        notes: { type: string }
+
+    InventoryUpdateRequest:
+      type: object
+      properties:
+        quantity: { type: number, minimum: 0 }
+        expiry_date: { type: string, format: date }
+        notes: { type: string }
+
+    RecipeIngredient:
+      type: object
+      required: [name, quantity, unit]
+      properties:
+        name: { type: string }
+        quantity: { type: number, minimum: 0, exclusiveMinimum: true }
+        unit: { type: string }
+
+    RecipeSummary:
+      type: object
+      required: [recipe_id, recipe_name, cuisine_type, flavor_type, image_url, cooking_time, difficulty_level, scene_tags]
+      properties:
+        recipe_id: { type: string }
+        recipe_name: { type: string }
+        cuisine_type: { type: string }
+        flavor_type: { type: string }
+        image_url: { type: string, nullable: true }
+        cooking_time: { type: integer, description: "分钟" }
+        difficulty_level: { type: string, enum: ["简单", "中等", "困难"] }
+        scene_tags: { type: array, items: { type: string }, description: "如一人食、减脂餐、快手菜" }
+
+    RecipeDetail:
+      allOf:
+        - $ref: "#/components/schemas/RecipeSummary"
+        - type: object
+          properties:
+            ingredient_list:
+              type: array
+              items:
+                allOf:
+                  - $ref: "#/components/schemas/RecipeIngredient"
+                  - type: object
+                    properties:
+                      in_stock: { type: boolean }
+                      available_quantity: { type: number }
+            cooking_steps:
+              type: array
+              items:
+                type: object
+                properties:
+                  step: { type: integer }
+                  description: { type: string }
+            missing_ingredients: { type: array, items: { $ref: "#/components/schemas/RecipeIngredient" } }
+            match_rate: { type: number, minimum: 0, maximum: 1 }
+            nutrition_info:
+              type: object
+              nullable: true
+              properties:
+                calories: { type: number }
+                protein: { type: number }
+                fat: { type: number }
+                carbs: { type: number }
+            is_favorite: { type: boolean }
+
+    RecommendationItem:
+      allOf:
+        - $ref: "#/components/schemas/RecipeSummary"
+        - type: object
+          properties:
+            match_rate: { type: number, minimum: 0, maximum: 1 }
+            missing_ingredients: { type: array, items: { $ref: "#/components/schemas/RecipeIngredient" } }
+            reason: { type: string }
+
+    MealCombo:
+      type: object
+      required: [combo_id, combo_name, recipes, total_time, missing_ingredients]
+      properties:
+        combo_id: { type: string }
+        combo_name: { type: string }
+        recipes: { type: array, items: { $ref: "#/components/schemas/RecommendationItem" } }
+        total_time: { type: integer, description: "总耗时（分钟）" }
+        missing_ingredients: { type: array, items: { $ref: "#/components/schemas/RecipeIngredient" } }
+
+    HomeOverviewData:
+      type: object
+      required: [inventory_summary, today_recommendations, expiring_recommendations, personalized_recommendations]
+      properties:
+        inventory_summary:
+          type: object
+          required: [total_items, expiring_count, low_stock_count]
+          properties:
+            total_items: { type: integer }
+            expiring_count: { type: integer }
+            low_stock_count: { type: integer }
+        today_recommendations: { type: array, items: { $ref: "#/components/schemas/RecommendationItem" } }
+        expiring_recommendations: { type: array, items: { $ref: "#/components/schemas/RecommendationItem" } }
+        personalized_recommendations: { type: array, items: { $ref: "#/components/schemas/RecommendationItem" } }
+
+    ByInventoryRequest:
+      type: object
+      properties:
+        limit: { type: integer, default: 10 }
+        only_in_stock: { type: boolean, default: false }
+        prioritize_expiring: { type: boolean, default: true }
+
+    DialogueRequest:
+      type: object
+      required: [message]
+      properties:
+        session_id: { type: string, nullable: true, description: "首轮传 null，后续传上次返回值" }
+        message: { type: string }
+
+    DialogueData:
+      type: object
+      required: [session_id, stage, system_reply, suggested_questions, collected_requirements, recommendations]
+      properties:
+        session_id: { type: string }
+        stage: { type: string, enum: ["clarifying", "result"] }
+        system_reply: { type: string }
+        suggested_questions: { type: array, items: { type: string } }
+        collected_requirements:
+          type: object
+          properties:
+            cuisine: { type: string, nullable: true }
+            flavor: { type: string, nullable: true }
+            servings: { type: integer, nullable: true }
+            max_time: { type: integer, nullable: true }
+            diet_goal: { type: string, nullable: true }
+            scene_tags: { type: array, items: { type: string } }
+        recommendations: { type: array, nullable: true, items: { $ref: "#/components/schemas/RecommendationItem" } }
+
+    FavoriteItem:
+      type: object
+      required: [favorite_id, recipe_id, recipe_name, image_url, cooking_time, difficulty_level, created_at]
+      properties:
+        favorite_id: { type: string }
+        recipe_id: { type: string }
+        recipe_name: { type: string }
+        image_url: { type: string, nullable: true }
+        cooking_time: { type: integer }
+        difficulty_level: { type: string }
+        created_at: { type: string, format: date-time }
+
+    HistoryAddRequest:
+      type: object
+      required: [recipe_id]
+      description: 调用成功后会在同一事务内保存烹饪历史并扣减库存；库存不足时返回 code=4000，不产生部分扣减。
+      properties:
+        recipe_id: { type: string }
+        feedback_score: { type: integer, minimum: 1, maximum: 5 }
+        adjustments:
+          type: array
+          description: "实际用量修正；不传则按菜谱默认用量扣减"
+          items:
+            type: object
+            required: [inventory_id, actual_used]
+            properties:
+              inventory_id: { type: string }
+              actual_used: { type: number, minimum: 0, exclusiveMinimum: true, description: "单位与对应库存项 unit 保持一致" }
+
+    HistoryRecord:
+      type: object
+      required: [history_id, recipe_id, recipe_name, image_url, cooking_time, difficulty_level, feedback_score, cooked_at]
+      properties:
+        history_id: { type: string }
+        recipe_id: { type: string }
+        recipe_name: { type: string }
+        image_url: { type: string, nullable: true }
+        cooking_time: { type: integer }
+        difficulty_level: { type: string }
+        feedback_score: { type: integer, nullable: true }
+        cooked_at: { type: string, format: date-time }
+
+    ShoppingItem:
+      type: object
+      required: [item_id, ingredient_name, quantity, unit, checked, source_recipe_id]
+      properties:
+        item_id: { type: string }
+        ingredient_name: { type: string }
+        quantity: { type: number }
+        unit: { type: string }
+        checked: { type: boolean }
+        source_recipe_id: { type: string, nullable: true }
+
+    ShoppingAddRequest:
+      type: object
+      required: [ingredient_name, quantity, unit]
+      properties:
+        ingredient_name: { type: string }
+        quantity: { type: number, minimum: 0, exclusiveMinimum: true }
+        unit: { type: string }
+        source_recipe_id: { type: string, nullable: true }
+
+    ShoppingGenerateRequest:
+      type: object
+      properties:
+        recipe_id: { type: string, nullable: true }
+        combo_recipe_ids: { type: array, nullable: true, items: { type: string } }
+        merge_existing: { type: boolean, default: true }
+
+    RegisterData:
+      type: object
+      required: [user_id, username]
+      properties:
+        user_id: { type: string }
+        username: { type: string }
+
+    LoginData:
+      type: object
+      required: [user_id, username, access_token, token_type, expires_in]
+      properties:
+        user_id: { type: string }
+        username: { type: string }
+        access_token: { type: string }
+        token_type: { type: string, enum: [Bearer] }
+        expires_in: { type: integer, example: 7200 }
+
+    InventoryCreateData:
+      type: object
+      required: [inventory_id, ingredient_name]
+      properties:
+        inventory_id: { type: string }
+        ingredient_name: { type: string }
+
+    DialogueInventoryUpdateData:
+      type: object
+      required: [updates, message]
+      properties:
+        updates:
+          type: array
+          items:
+            type: object
+            required: [inventory_id, ingredient_name, delta_quantity, unit]
+            properties:
+              inventory_id: { type: string }
+              ingredient_name: { type: string }
+              delta_quantity: { type: number, description: "正数表示增加，负数表示扣减" }
+              unit: { type: string }
+        message: { type: string }
+
+    ByInventoryData:
+      type: object
+      required: [recommendations, expiring_alerts]
+      properties:
+        recommendations: { type: array, items: { $ref: "#/components/schemas/RecommendationItem" } }
+        expiring_alerts: { type: array, items: { $ref: "#/components/schemas/InventoryItem" } }
+
+    FavoriteCreateData:
+      type: object
+      required: [favorite_id]
+      properties:
+        favorite_id: { type: string }
+
+    HistoryCreateData:
+      type: object
+      required: [history_id, inventory_updates]
+      properties:
+        history_id: { type: string }
+        inventory_updates:
+          type: array
+          items:
+            type: object
+            required: [inventory_id, ingredient_name, before_quantity, after_quantity, unit]
+            properties:
+              inventory_id: { type: string }
+              ingredient_name: { type: string }
+              before_quantity: { type: number }
+              after_quantity: { type: number }
+              unit: { type: string }
+
+    ShoppingCreateData:
+      type: object
+      required: [item_id]
+      properties:
+        item_id: { type: string }
+
+    ShoppingGenerateData:
+      type: object
+      required: [created_items, merged_items]
+      properties:
+        created_items: { type: array, items: { $ref: "#/components/schemas/ShoppingItem" } }
+        merged_items: { type: array, items: { $ref: "#/components/schemas/ShoppingItem" } }
+
+    RegisterResponse:
+      allOf:
+        - $ref: "#/components/schemas/ApiResponse"
+        - type: object
+          properties:
+            data: { $ref: "#/components/schemas/RegisterData" }
+
+    LoginResponse:
+      allOf:
+        - $ref: "#/components/schemas/ApiResponse"
+        - type: object
+          properties:
+            data: { $ref: "#/components/schemas/LoginData" }
+
+    UserProfileResponse:
+      allOf:
+        - $ref: "#/components/schemas/ApiResponse"
+        - type: object
+          properties:
+            data: { $ref: "#/components/schemas/UserProfile" }
+
+    HomeOverviewResponse:
+      allOf:
+        - $ref: "#/components/schemas/ApiResponse"
+        - type: object
+          properties:
+            data: { $ref: "#/components/schemas/HomeOverviewData" }
+
+    InventoryListData:
+      allOf:
+        - $ref: "#/components/schemas/PaginatedData"
+        - type: object
+          properties:
+            list: { type: array, items: { $ref: "#/components/schemas/InventoryItem" } }
+
+    InventoryListResponse:
+      allOf:
+        - $ref: "#/components/schemas/ApiResponse"
+        - type: object
+          properties:
+            data: { $ref: "#/components/schemas/InventoryListData" }
+
+    InventoryCreateResponse:
+      allOf:
+        - $ref: "#/components/schemas/ApiResponse"
+        - type: object
+          properties:
+            data: { $ref: "#/components/schemas/InventoryCreateData" }
+
+    InventoryItemResponse:
+      allOf:
+        - $ref: "#/components/schemas/ApiResponse"
+        - type: object
+          properties:
+            data: { $ref: "#/components/schemas/InventoryItem" }
+
+    DialogueInventoryUpdateResponse:
+      allOf:
+        - $ref: "#/components/schemas/ApiResponse"
+        - type: object
+          properties:
+            data: { $ref: "#/components/schemas/DialogueInventoryUpdateData" }
+
+    ByInventoryResponse:
+      allOf:
+        - $ref: "#/components/schemas/ApiResponse"
+        - type: object
+          properties:
+            data: { $ref: "#/components/schemas/ByInventoryData" }
+
+    DialogueResponse:
+      allOf:
+        - $ref: "#/components/schemas/ApiResponse"
+        - type: object
+          properties:
+            data: { $ref: "#/components/schemas/DialogueData" }
+
+    MealComboListData:
+      allOf:
+        - $ref: "#/components/schemas/PaginatedData"
+        - type: object
+          properties:
+            list: { type: array, items: { $ref: "#/components/schemas/MealCombo" } }
+
+    MealComboListResponse:
+      allOf:
+        - $ref: "#/components/schemas/ApiResponse"
+        - type: object
+          properties:
+            data: { $ref: "#/components/schemas/MealComboListData" }
+
+    RecipeListData:
+      allOf:
+        - $ref: "#/components/schemas/PaginatedData"
+        - type: object
+          properties:
+            list: { type: array, items: { $ref: "#/components/schemas/RecipeSummary" } }
+
+    RecipeListResponse:
+      allOf:
+        - $ref: "#/components/schemas/ApiResponse"
+        - type: object
+          properties:
+            data: { $ref: "#/components/schemas/RecipeListData" }
+
+    RecipeDetailResponse:
+      allOf:
+        - $ref: "#/components/schemas/ApiResponse"
+        - type: object
+          properties:
+            data: { $ref: "#/components/schemas/RecipeDetail" }
+
+    FavoriteListData:
+      allOf:
+        - $ref: "#/components/schemas/PaginatedData"
+        - type: object
+          properties:
+            list: { type: array, items: { $ref: "#/components/schemas/FavoriteItem" } }
+
+    FavoriteListResponse:
+      allOf:
+        - $ref: "#/components/schemas/ApiResponse"
+        - type: object
+          properties:
+            data: { $ref: "#/components/schemas/FavoriteListData" }
+
+    FavoriteCreateResponse:
+      allOf:
+        - $ref: "#/components/schemas/ApiResponse"
+        - type: object
+          properties:
+            data: { $ref: "#/components/schemas/FavoriteCreateData" }
+
+    HistoryListData:
+      allOf:
+        - $ref: "#/components/schemas/PaginatedData"
+        - type: object
+          properties:
+            list: { type: array, items: { $ref: "#/components/schemas/HistoryRecord" } }
+
+    HistoryListResponse:
+      allOf:
+        - $ref: "#/components/schemas/ApiResponse"
+        - type: object
+          properties:
+            data: { $ref: "#/components/schemas/HistoryListData" }
+
+    HistoryCreateResponse:
+      allOf:
+        - $ref: "#/components/schemas/ApiResponse"
+        - type: object
+          properties:
+            data: { $ref: "#/components/schemas/HistoryCreateData" }
+
+    ShoppingListData:
+      allOf:
+        - $ref: "#/components/schemas/PaginatedData"
+        - type: object
+          properties:
+            list: { type: array, items: { $ref: "#/components/schemas/ShoppingItem" } }
+
+    ShoppingListResponse:
+      allOf:
+        - $ref: "#/components/schemas/ApiResponse"
+        - type: object
+          properties:
+            data: { $ref: "#/components/schemas/ShoppingListData" }
+
+    ShoppingCreateResponse:
+      allOf:
+        - $ref: "#/components/schemas/ApiResponse"
+        - type: object
+          properties:
+            data: { $ref: "#/components/schemas/ShoppingCreateData" }
+
+    ShoppingGenerateResponse:
+      allOf:
+        - $ref: "#/components/schemas/ApiResponse"
+        - type: object
+          properties:
+            data: { $ref: "#/components/schemas/ShoppingGenerateData" }
+
+    ShoppingItemResponse:
+      allOf:
+        - $ref: "#/components/schemas/ApiResponse"
+        - type: object
+          properties:
+            data: { $ref: "#/components/schemas/ShoppingItem" }
+
+paths:
+  /api/user/register:
+    post:
+      tags: [用户]
+      summary: 注册
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RegisterRequest" }
+            example: { username: "zhangsan", password: "123456", email: "zhangsan@example.com" }
+      responses:
+        "200": { description: 注册成功, content: { application/json: { schema: { $ref: "#/components/schemas/RegisterResponse" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+
+  /api/user/login:
+    post:
+      tags: [用户]
+      summary: 登录
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoginRequest" }
+            example: { username: "zhangsan", password: "123456" }
+      responses:
+        "200": { description: 登录成功, content: { application/json: { schema: { $ref: "#/components/schemas/LoginResponse" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /api/user/profile:
+    get:
+      tags: [用户]
+      summary: 获取个人资料
+      responses:
+        "200": { description: 获取成功, content: { application/json: { schema: { $ref: "#/components/schemas/UserProfileResponse" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    put:
+      tags: [用户]
+      summary: 更新个人偏好
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProfileUpdateRequest" }
+      responses:
+        "200": { description: 更新成功, content: { application/json: { schema: { $ref: "#/components/schemas/UserProfileResponse" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /api/home/overview:
+    get:
+      tags: [首页]
+      summary: 首页聚合数据
+      description: 一次返回库存摘要、今日推荐、快过期推荐和个性化推荐。
+      responses:
+        "200": { description: 获取成功, content: { application/json: { schema: { $ref: "#/components/schemas/HomeOverviewResponse" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /api/inventory:
+    get:
+      tags: [库存]
+      summary: 获取库存列表
+      parameters:
+        - { name: category, in: query, schema: { type: string }, description: "食材类别" }
+        - { name: status, in: query, schema: { type: string, enum: ["fresh", "low", "empty", "expiring", "expired"] }, description: "库存状态" }
+        - { name: keyword, in: query, schema: { type: string }, description: "食材名称搜索" }
+        - { $ref: "#/components/parameters/Page" }
+        - { $ref: "#/components/parameters/PageSize" }
+      responses:
+        "200": { description: 获取成功, content: { application/json: { schema: { $ref: "#/components/schemas/InventoryListResponse" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /api/inventory/add:
+    post:
+      tags: [库存]
+      summary: 添加食材
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InventoryAddRequest" }
+      responses:
+        "200": { description: 添加成功, content: { application/json: { schema: { $ref: "#/components/schemas/InventoryCreateResponse" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /api/inventory/update/{inventory_id}:
+    put:
+      tags: [库存]
+      summary: 更新食材
+      parameters:
+        - { name: inventory_id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InventoryUpdateRequest" }
+      responses:
+        "200": { description: 更新成功, content: { application/json: { schema: { $ref: "#/components/schemas/InventoryItemResponse" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/inventory/delete/{inventory_id}:
+    delete:
+      tags: [库存]
+      summary: 删除食材
+      parameters:
+        - { name: inventory_id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: 删除成功, content: { application/json: { schema: { $ref: "#/components/schemas/NullDataResponse" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/inventory/dialogue-update:
+    post:
+      tags: [库存]
+      summary: 对话式库存更新
+      description: "例如：我刚用了两个鸡蛋。依赖 LLM，未配置时返回 code=5000。"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: { type: string }
+      responses:
+        "200": { description: 更新成功, content: { application/json: { schema: { $ref: "#/components/schemas/DialogueInventoryUpdateResponse" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "500": { $ref: "#/components/responses/InternalServerError" }
+
+  /api/recommend/by-inventory:
+    post:
+      tags: [推荐]
+      summary: 基于库存快速推荐
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ByInventoryRequest" }
+      responses:
+        "200": { description: 推荐成功, content: { application/json: { schema: { $ref: "#/components/schemas/ByInventoryResponse" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /api/recommend/by-dialogue:
+    post:
+      tags: [推荐]
+      summary: 多轮对话推荐
+      description: "首轮 session_id 传 null；stage=clarifying 表示继续追问；stage=result 表示返回推荐。"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DialogueRequest" }
+            examples:
+              first_round: { value: { session_id: null, message: "今晚吃什么？" } }
+              second_round: { value: { session_id: "sess_001", message: "川菜，偏辣，两人，30分钟内" } }
+      responses:
+        "200": { description: 推荐成功, content: { application/json: { schema: { $ref: "#/components/schemas/DialogueResponse" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "500": { $ref: "#/components/responses/InternalServerError" }
+
+  /api/recommend/meal-combo:
+    post:
+      tags: [推荐]
+      summary: 套餐推荐
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                cuisine: { type: string }
+                servings: { type: integer, default: 1 }
+                max_time: { type: integer, description: "分钟" }
+      responses:
+        "200": { description: 推荐成功, content: { application/json: { schema: { $ref: "#/components/schemas/MealComboListResponse" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /api/recipe/search:
+    get:
+      tags: [菜谱]
+      summary: 搜索菜谱
+      parameters:
+        - { name: keyword, in: query, schema: { type: string } }
+        - { name: cuisine, in: query, schema: { type: string } }
+        - { name: flavor, in: query, schema: { type: string } }
+        - { name: max_time, in: query, schema: { type: integer } }
+        - { $ref: "#/components/parameters/Page" }
+        - { $ref: "#/components/parameters/PageSize" }
+      responses:
+        "200": { description: 搜索成功, content: { application/json: { schema: { $ref: "#/components/schemas/RecipeListResponse" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /api/recipe/{recipe_id}:
+    get:
+      tags: [菜谱]
+      summary: 菜谱详情
+      parameters:
+        - { name: recipe_id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: 获取成功, content: { application/json: { schema: { $ref: "#/components/schemas/RecipeDetailResponse" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/favorite/list:
+    get:
+      tags: [收藏]
+      summary: 获取收藏列表
+      parameters:
+        - { $ref: "#/components/parameters/Page" }
+        - { $ref: "#/components/parameters/PageSize" }
+      responses:
+        "200": { description: 获取成功, content: { application/json: { schema: { $ref: "#/components/schemas/FavoriteListResponse" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /api/favorite/add:
+    post:
+      tags: [收藏]
+      summary: 添加收藏
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [recipe_id]
+              properties:
+                recipe_id: { type: string }
+      responses:
+        "200": { description: 添加成功, content: { application/json: { schema: { $ref: "#/components/schemas/FavoriteCreateResponse" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/favorite/remove/{favorite_id}:
+    delete:
+      tags: [收藏]
+      summary: 取消收藏
+      description: favorite_id 可传收藏 ID，也可传 recipe_id。
+      parameters:
+        - { name: favorite_id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: 取消成功, content: { application/json: { schema: { $ref: "#/components/schemas/NullDataResponse" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/history/list:
+    get:
+      tags: [历史]
+      summary: 获取烹饪历史
+      parameters:
+        - { $ref: "#/components/parameters/Page" }
+        - { $ref: "#/components/parameters/PageSize" }
+      responses:
+        "200": { description: 获取成功, content: { application/json: { schema: { $ref: "#/components/schemas/HistoryListResponse" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /api/history/add:
+    post:
+      tags: [历史]
+      summary: 做完一道菜
+      description: 调用后后端自动扣减库存、保存烹饪记录并更新用户偏好。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HistoryAddRequest" }
+      responses:
+        "200": { description: 记录成功, content: { application/json: { schema: { $ref: "#/components/schemas/HistoryCreateResponse" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/shopping-list:
+    get:
+      tags: [购物清单]
+      summary: 获取购物清单
+      parameters:
+        - { $ref: "#/components/parameters/Page" }
+        - { $ref: "#/components/parameters/PageSize" }
+      responses:
+        "200": { description: 获取成功, content: { application/json: { schema: { $ref: "#/components/schemas/ShoppingListResponse" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      tags: [购物清单]
+      summary: 添加购物项
+      description: 统一使用 REST 风格路径，替代旧版 /api/shopping-list/add。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ShoppingAddRequest" }
+      responses:
+        "200": { description: 添加成功, content: { application/json: { schema: { $ref: "#/components/schemas/ShoppingCreateResponse" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /api/shopping-list/generate:
+    post:
+      tags: [购物清单]
+      summary: 根据菜谱或套餐生成购物清单
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ShoppingGenerateRequest" }
+      responses:
+        "200": { description: 生成成功, content: { application/json: { schema: { $ref: "#/components/schemas/ShoppingGenerateResponse" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/shopping-list/{item_id}:
+    put:
+      tags: [购物清单]
+      summary: 更新购物项
+      parameters:
+        - { name: item_id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                quantity: { type: number }
+                checked: { type: boolean }
+      responses:
+        "200": { description: 更新成功, content: { application/json: { schema: { $ref: "#/components/schemas/ShoppingItemResponse" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [购物清单]
+      summary: 删除购物项
+      parameters:
+        - { name: item_id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: 删除成功, content: { application/json: { schema: { $ref: "#/components/schemas/NullDataResponse" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+x-error-codes:
+  - { code: 0, message: success, description: 请求成功 }
+  - { code: 4000, message: bad request, description: 请求参数错误 }
+  - { code: 4010, message: unauthorized, description: 未登录或 token 无效 }
+  - { code: 4040, message: not found, description: 资源不存在 }
+  - { code: 5000, message: LLM service unavailable, description: LLM 服务不可用或未配置 }
+  - { code: 5001, message: internal server error, description: 服务端未知错误 }
+
+x-recommendation-ranking:
+  factors:
+    - 库存匹配度
+    - 缺失食材数量
+    - 快过期食材优先级
+    - 用户口味和菜系偏好
+    - 做饭人数、时间和难度约束
+
+x-contract-tests:
+  - { id: TC1, name: 注册并登录, steps: ["POST /api/user/register", "POST /api/user/login", "assert access_token not empty"] }
+  - { id: TC2, name: 添加库存并查看列表, steps: ["POST /api/inventory/add", "GET /api/inventory", "assert list is array"] }
+  - { id: TC3, name: 基于库存推荐, steps: ["POST /api/recommend/by-inventory", "assert recommendations is array"] }
+  - { id: TC4, name: 多轮对话推荐, steps: ["POST /api/recommend/by-dialogue", "assert stage in clarifying/result"] }
+  - { id: TC5, name: 做完菜后扣库存, steps: ["POST /api/history/add", "assert history_id not empty"] }
