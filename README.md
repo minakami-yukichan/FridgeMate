@@ -71,3 +71,10 @@ open http://localhost:8080/docs        # FastAPI Swagger UI
 - [x] M3 推荐 + 首页 + 历史
 - [x] M4 LLM 对话
 - [x] M5 购物清单 + 联调
+
+### 前端进度
+
+- [x] M1 基建与登录注册
+- [x] M2 库存管理与首页聚合
+- [x] M3 菜谱展示与做菜闭环
+- [x] M4 LLM 对话与清单

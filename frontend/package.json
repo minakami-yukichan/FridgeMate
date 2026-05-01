@@ -1,0 +1,26 @@
+{
+  "name": "recipe-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "vite --open",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@dcloudio/uni-app": "^3.0.0-alpha-3081220230817001",
+    "@dcloudio/uni-components": "^3.0.0-alpha-3081220230817001",
+    "@dcloudio/uni-h5": "^3.0.0-alpha-3081220230817001",
+    "pinia": "^2.1.7",
+    "pinia-plugin-persistedstate": "^3.2.1",
+    "vue": "^3.3.4",
+    "luch-request": "^3.0.8",
+    "uv-ui": "^1.0.25"
+  },
+  "devDependencies": {
+    "@dcloudio/types": "^3.3.2",
+    "@dcloudio/vite-plugin-uni": "^3.0.0-alpha-3081220230817001",
+    "sass": "^1.63.6",
+    "vite": "^5.2.8"
+  }
+}

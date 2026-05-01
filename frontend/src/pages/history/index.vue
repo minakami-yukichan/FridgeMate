@@ -1,0 +1,290 @@
+<template>
+  <view class="history-container">
+    <view v-if="loading && recordList.length === 0" class="loading-state">
+      <text>正在加载您的美食回忆录...</text>
+    </view>
+
+    <scroll-view v-else class="list-scroll" scroll-y="true" @scrolltolower="loadMore">
+      <view class="list-wrapper">
+        <view class="empty-state" v-if="!loading && recordList.length === 0">
+          <text>还没有记录过哦，快去做一道菜吧~</text>
+        </view>
+
+        <!-- Timeline of cooking records -->
+        <view class="timeline-wrapper">
+          <view class="timeline-item" v-for="rec in recordList" :key="rec.history_id">
+            
+            <!-- Modern timeline column with date and time -->
+            <view class="time-column">
+              <text class="date">{{ formatDate(rec.cooked_at).date }}</text>
+              <text class="time">{{ formatDate(rec.cooked_at).time }}</text>
+            </view>
+
+            <view class="content-column">
+              <view class="card" @click="goToRecipeDetail(rec.recipe_id)">
+                <image 
+                  class="card-img" 
+                  :src="rec.image_url || defaultImg" 
+                  mode="aspectFill"
+                ></image>
+                <view class="card-info">
+                  <text class="recipe-name">{{ rec.recipe_name }}</text>
+                  <view class="meta">
+                    <text class="level">🔥 {{ rec.difficulty_level }}</text>
+                    <text class="cooking-time">⏱ {{ rec.cooking_time }}分钟</text>
+                  </view>
+                  <!-- Visual cooking status -->
+                  <text class="status-success">已烹饪完成 ✓</text>
+                </view>
+              </view>
+            </view>
+          </view>
+        </view>
+
+        <view class="loading-more" v-if="loading">
+          <text>加载中...</text>
+        </view>
+        <view class="no-more" v-if="!loading && !hasMore && recordList.length > 0">
+          <text>以上就是您的全部美食回忆录啦</text>
+        </view>
+      </view>
+    </scroll-view>
+
+  </view>
+</template>
+
+<script setup>
+import { ref } from 'vue';
+import { onShow } from '@dcloudio/uni-app';
+import http from '../../utils/request';
+
+const recordList = ref([]);
+const page = ref(1);
+const pageSize = ref(20);
+const hasMore = ref(true);
+const loading = ref(false);
+
+const defaultImg = 'https://images.unsplash.com/photo-1498837167339-4705a201c107?q=80&w=500&auto=format&fit=crop';
+
+const fetchHistory = async (reset = false) => {
+  if (loading.value) return;
+  if (reset) {
+    page.value = 1;
+    recordList.value = [];
+    hasMore.value = true;
+  }
+  
+  if (!hasMore.value) return;
+
+  try {
+    loading.value = true;
+    const res = await http.get('/api/history/list', {
+      params: {
+        page: page.value,
+        page_size: pageSize.value
+      }
+    });
+    
+    recordList.value = [...recordList.value, ...res.list];
+    hasMore.value = res.has_more;
+    page.value += 1;
+  } catch (err) {
+    console.error('Fetch cooking history failed', err);
+  } finally {
+    loading.value = false;
+  }
+};
+
+const loadMore = () => {
+  fetchHistory(false);
+};
+
+const goToRecipeDetail = (recipeId) => {
+  uni.navigateTo({ url: `/pages/recipe/detail?id=${recipeId}` });
+};
+
+// Robust formatting for ISO and other datetime strings
+const formatDate = (rawStr) => {
+  if (!rawStr) return { date: '刚刚', time: '' };
+  try {
+    // Convert T separator to space
+    const cleanStr = rawStr.replace('T', ' ');
+    const parts = cleanStr.split(' ');
+    
+    const datePart = parts[0];
+    const dateItems = datePart.split('-');
+    let formattedDate = datePart;
+    if (dateItems.length === 3) {
+      formattedDate = `${dateItems[1]}-${dateItems[2]}`; // "05-01"
+    }
+
+    let formattedTime = '';
+    if (parts.length > 1) {
+      const timeItems = parts[1].split(':');
+      if (timeItems.length >= 2) {
+        formattedTime = `${timeItems[0]}:${timeItems[1]}`; // "21:03"
+      }
+    }
+
+    return { date: formattedDate, time: formattedTime };
+  } catch (e) {
+    return { date: rawStr, time: '' };
+  }
+};
+
+onShow(() => {
+  fetchHistory(true);
+});
+</script>
+
+<style lang="scss" scoped>
+.history-container {
+  height: 100vh;
+  background-color: #f7fafc;
+}
+
+.loading-state {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 80vh;
+  color: $uni-text-color-grey;
+  font-size: 14px;
+}
+
+.list-scroll {
+  height: 100%;
+
+  .list-wrapper {
+    padding: 24px 20px;
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 0;
+      color: $uni-text-color-grey;
+      font-size: 15px;
+    }
+
+    .timeline-wrapper {
+      position: relative;
+
+      &::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 65px;
+        bottom: 0;
+        width: 2px;
+        background-color: rgba(255, 107, 107, 0.15);
+      }
+
+      .timeline-item {
+        display: flex;
+        margin-bottom: 24px;
+        position: relative;
+
+        .time-column {
+          width: 55px;
+          flex-shrink: 0;
+          display: flex;
+          flex-direction: column;
+          align-items: flex-end;
+          padding-top: 12px;
+          margin-right: 24px;
+
+          .date {
+            font-size: 14px;
+            color: $uni-text-color;
+            font-weight: bold;
+            line-height: 1.2;
+          }
+
+          .time {
+            font-size: 11px;
+            color: $uni-text-color-grey;
+            margin-top: 2px;
+          }
+        }
+
+        .content-column {
+          flex: 1;
+          background-color: #fff;
+          border-radius: 14px;
+          overflow: hidden;
+          box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+          border: 1px solid #edf2f7;
+          position: relative;
+
+          /* Center timeline bullet next to each card */
+          &::before {
+            content: '';
+            position: absolute;
+            top: 20px;
+            left: -19px;
+            width: 10px;
+            height: 10px;
+            background-color: $uni-color-primary;
+            border-radius: 5px;
+            border: 2px solid #fff;
+            box-shadow: 0 0 6px rgba(255, 107, 107, 0.3);
+            z-index: 10;
+          }
+
+          .card {
+            display: flex;
+            align-items: stretch;
+
+            .card-img {
+              width: 100px;
+              height: 100px;
+              flex-shrink: 0;
+            }
+
+            .card-info {
+              padding: 12px 14px;
+              display: flex;
+              flex-direction: column;
+              justify-content: space-between;
+              flex: 1;
+
+              .recipe-name {
+                font-size: 15px;
+                font-weight: bold;
+                color: #2d3748;
+                margin-bottom: 4px;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+              }
+
+              .meta {
+                display: flex;
+                gap: 12px;
+                margin-bottom: 8px;
+
+                .level, .cooking-time {
+                  font-size: 11px;
+                  color: #718096;
+                }
+              }
+
+              .status-success {
+                font-size: 11px;
+                color: #ff6b6b;
+                font-weight: bold;
+              }
+            }
+          }
+        }
+      }
+    }
+
+    .loading-more, .no-more {
+      text-align: center;
+      padding: 24px 0;
+      font-size: 12px;
+      color: $uni-text-color-grey;
+    }
+  }
+}
+</style>
