@@ -44,9 +44,9 @@
             <text class="sub">{{ recipe.ingredient_list.length }}种材料</text>
           </view>
           <view class="ingredient-list">
-            <view 
-              class="ingredient-item" 
-              v-for="(ing, idx) in recipe.ingredient_list" 
+            <view
+              class="ingredient-item"
+              v-for="(ing, idx) in recipe.ingredient_list"
               :key="idx"
               :class="{ 'missing': isMissing(ing.name) }"
             >
@@ -60,8 +60,17 @@
                   </text>
                 </view>
               </view>
-              <text class="quantity">{{ ing.quantity }}{{ ing.unit }}</text>
-              <text class="status-indicator" v-if="isMissing(ing.name)">缺失</text>
+              <view class="right-actions">
+                <text class="quantity">{{ ing.quantity }}{{ ing.unit }}</text>
+                <text class="status-indicator" v-if="isMissing(ing.name)">缺失</text>
+                <view
+                  class="add-to-cart-btn"
+                  :class="{ loading: addingToCart[idx] }"
+                  @click.stop="addToShoppingList(ing, idx)"
+                >
+                  <text class="add-to-cart-text">{{ addingToCart[idx] ? '…' : '添加到购物清单' }}</text>
+                </view>
+              </view>
             </view>
           </view>
         </view>
@@ -109,6 +118,7 @@ const cooking = ref(false);
 const defaultImg = 'https://images.unsplash.com/photo-1498837167339-4705a201c107?q=80&w=500&auto=format&fit=crop';
 
 const passedMatchRate = ref(0);
+const addingToCart = ref({});
 
 onLoad((options) => {
   recipeId.value = options.id;
@@ -187,7 +197,7 @@ const handleCookDone = async () => {
           });
 
           uni.showToast({ title: '做菜记录已保存', icon: 'success' });
-          
+
           setTimeout(() => {
             uni.navigateTo({ url: '/pages/history/index' });
           }, 1000);
@@ -199,6 +209,24 @@ const handleCookDone = async () => {
       }
     }
   });
+};
+
+const addToShoppingList = async (ing, idx) => {
+  if (addingToCart.value[idx]) return;
+  addingToCart.value = { ...addingToCart.value, [idx]: true };
+  try {
+    await http.post('/api/shopping-list', {
+      ingredient_name: ing.name,
+      quantity: ing.quantity,
+      unit: ing.unit,
+      source_recipe_id: recipeId.value
+    });
+    uni.showToast({ title: '已加入购物单', icon: 'success' });
+  } catch (err) {
+    console.error('Add to shopping list failed', err);
+  } finally {
+    addingToCart.value = { ...addingToCart.value, [idx]: false };
+  }
 };
 </script>
 
@@ -413,6 +441,14 @@ const handleCookDone = async () => {
           }
         }
 
+        .right-actions {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          flex-shrink: 0;
+          margin-left: 12px;
+        }
+
         .quantity {
           font-size: 14px;
           color: #718096;
@@ -426,6 +462,36 @@ const handleCookDone = async () => {
           padding: 1px 5px;
           border-radius: 4px;
           margin-left: 8px;
+        }
+
+        .add-to-cart-btn {
+          height: 28px;
+          padding: 0 12px;
+          border-radius: 6px;
+          background: linear-gradient(135deg, #ff6b6b 0%, #ff8787 100%);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          box-shadow: 0 2px 6px rgba(255, 107, 107, 0.35);
+          flex-shrink: 0;
+          transition: transform 0.15s ease;
+          white-space: nowrap;
+
+          &:active {
+            transform: scale(0.96);
+          }
+
+          &.loading {
+            background: #e2e8f0;
+            box-shadow: none;
+          }
+
+          .add-to-cart-text {
+            color: #fff;
+            font-size: 12px;
+            font-weight: bold;
+            line-height: 1;
+          }
         }
       }
     }

@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell($env:PATH -split \";\" | Where-Object { $_ -match \"docker\" } | ForEach-Object { Write-Output \"Found in PATH: $_\" }; if \\(-not \\($env:PATH -split \";\" | Where-Object { $_ -match \"docker\" }\\)\\) { Write-Output \"No docker paths found in PATH\" })"
+    ]
+  }
+}

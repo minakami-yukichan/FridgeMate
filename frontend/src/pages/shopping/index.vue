@@ -39,6 +39,13 @@
 
           <!-- Action buttons -->
           <view class="item-right">
+            <view
+              class="bought-btn"
+              :class="{ loading: buyingItem[item.item_id] }"
+              @click.stop="markAsBought(item)"
+            >
+              <text class="bought-label">{{ buyingItem[item.item_id] ? '…' : '已购买' }}</text>
+            </view>
             <text class="del-btn" @click.stop="deleteItem(item)">🗑️</text>
           </view>
         </view>
@@ -66,6 +73,9 @@ const page = ref(1);
 const pageSize = ref(20);
 const hasMore = ref(true);
 const loading = ref(false);
+
+const CATEGORIES = ['蔬菜', '肉类', '海鲜', '调料', '主食', '饮品', '其他'];
+const buyingItem = ref({});
 
 const fetchShopping = async (reset = false) => {
   if (loading.value) return;
@@ -147,6 +157,34 @@ const toggleChecked = async (item) => {
   } catch (err) {
     console.error('Toggle checked failed', err);
   }
+};
+
+const markAsBought = (item) => {
+  if (buyingItem.value[item.item_id]) return;
+  uni.showActionSheet({
+    title: `请选择"${item.ingredient_name}"的食材分类`,
+    itemList: CATEGORIES,
+    success: async (res) => {
+      const selectedCategory = CATEGORIES[res.tapIndex];
+      buyingItem.value = { ...buyingItem.value, [item.item_id]: true };
+      try {
+        await http.post('/api/inventory/add', {
+          ingredient_name: item.ingredient_name,
+          ingredient_category: selectedCategory,
+          quantity: item.quantity,
+          unit: item.unit
+        });
+        await http.delete(`/api/shopping-list/${item.item_id}`);
+        shoppingList.value = shoppingList.value.filter(i => i.item_id !== item.item_id);
+        uni.showToast({ title: '已加入库存', icon: 'success' });
+      } catch (err) {
+        console.error('Mark as bought failed', err);
+      } finally {
+        buyingItem.value = { ...buyingItem.value, [item.item_id]: false };
+      }
+    },
+    fail: () => {}
+  });
 };
 
 const deleteItem = async (item) => {
@@ -308,6 +346,37 @@ onShow(() => {
       }
 
       .item-right {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+
+        .bought-btn {
+          height: 30px;
+          padding: 0 10px;
+          background: linear-gradient(135deg, #48bb78 0%, #68d391 100%);
+          border-radius: 15px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          box-shadow: 0 2px 6px rgba(72, 187, 120, 0.3);
+          transition: transform 0.15s ease;
+
+          &:active {
+            transform: scale(0.94);
+          }
+
+          &.loading {
+            background: #e2e8f0;
+            box-shadow: none;
+          }
+
+          .bought-label {
+            color: #fff;
+            font-size: 12px;
+            font-weight: bold;
+          }
+        }
+
         .del-btn {
           font-size: 16px;
           color: #e53e3e;
