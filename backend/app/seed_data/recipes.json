@@ -1,0 +1,107 @@
+[
+  {
+    "recipe_name": "番茄炒蛋",
+    "cuisine_type": "家常菜",
+    "flavor_type": "清淡",
+    "image_url": null,
+    "cooking_time": 10,
+    "difficulty_level": "简单",
+    "scene_tags": ["快手菜", "一人食"],
+    "default_servings": 2,
+    "ingredient_list": [
+      {"name": "鸡蛋", "quantity": 3, "unit": "个"},
+      {"name": "番茄", "quantity": 2, "unit": "个"},
+      {"name": "盐", "quantity": 2, "unit": "克"}
+    ],
+    "cooking_steps": [
+      {"step": 1, "description": "鸡蛋打散备用"},
+      {"step": 2, "description": "番茄切块炒出汁"},
+      {"step": 3, "description": "倒入蛋液翻炒均匀"}
+    ],
+    "nutrition_info": {"calories": 280, "protein": 16}
+  },
+  {
+    "recipe_name": "青椒牛肉丝",
+    "cuisine_type": "川菜",
+    "flavor_type": "微辣",
+    "image_url": null,
+    "cooking_time": 18,
+    "difficulty_level": "中等",
+    "scene_tags": ["下饭菜", "家庭晚餐"],
+    "default_servings": 2,
+    "ingredient_list": [
+      {"name": "牛肉", "quantity": 200, "unit": "克"},
+      {"name": "青椒", "quantity": 2, "unit": "个"},
+      {"name": "生抽", "quantity": 15, "unit": "毫升"}
+    ],
+    "cooking_steps": [
+      {"step": 1, "description": "牛肉切丝腌制十分钟"},
+      {"step": 2, "description": "青椒切丝快炒断生"},
+      {"step": 3, "description": "下牛肉丝翻炒到变色后调味"}
+    ],
+    "nutrition_info": {"calories": 410, "protein": 28}
+  },
+  {
+    "recipe_name": "蒜蓉西兰花",
+    "cuisine_type": "粤菜",
+    "flavor_type": "清淡",
+    "image_url": null,
+    "cooking_time": 12,
+    "difficulty_level": "简单",
+    "scene_tags": ["减脂餐", "快手菜"],
+    "default_servings": 2,
+    "ingredient_list": [
+      {"name": "西兰花", "quantity": 300, "unit": "克"},
+      {"name": "大蒜", "quantity": 4, "unit": "瓣"},
+      {"name": "盐", "quantity": 2, "unit": "克"}
+    ],
+    "cooking_steps": [
+      {"step": 1, "description": "西兰花掰小朵焯水"},
+      {"step": 2, "description": "蒜末爆香"},
+      {"step": 3, "description": "下西兰花翻炒并调味"}
+    ],
+    "nutrition_info": {"calories": 150, "protein": 9}
+  },
+  {
+    "recipe_name": "咖喱鸡腿饭",
+    "cuisine_type": "日式",
+    "flavor_type": "浓郁",
+    "image_url": null,
+    "cooking_time": 35,
+    "difficulty_level": "中等",
+    "scene_tags": ["一人食", "饱腹"],
+    "default_servings": 2,
+    "ingredient_list": [
+      {"name": "鸡腿", "quantity": 2, "unit": "个"},
+      {"name": "土豆", "quantity": 1, "unit": "个"},
+      {"name": "咖喱块", "quantity": 2, "unit": "块"}
+    ],
+    "cooking_steps": [
+      {"step": 1, "description": "鸡腿去骨切块煎至微黄"},
+      {"step": 2, "description": "加入土豆块和清水煮软"},
+      {"step": 3, "description": "放入咖喱块煮至浓稠"}
+    ],
+    "nutrition_info": {"calories": 560, "protein": 30}
+  },
+  {
+    "recipe_name": "金枪鱼玉米沙拉",
+    "cuisine_type": "西式",
+    "flavor_type": "清爽",
+    "image_url": null,
+    "cooking_time": 8,
+    "difficulty_level": "简单",
+    "scene_tags": ["减脂餐", "免开火"],
+    "default_servings": 1,
+    "ingredient_list": [
+      {"name": "金枪鱼罐头", "quantity": 1, "unit": "罐"},
+      {"name": "玉米粒", "quantity": 80, "unit": "克"},
+      {"name": "生菜", "quantity": 100, "unit": "克"}
+    ],
+    "cooking_steps": [
+      {"step": 1, "description": "生菜洗净切段"},
+      {"step": 2, "description": "玉米粒沥干"},
+      {"step": 3, "description": "混合金枪鱼和蔬菜拌匀"}
+    ],
+    "nutrition_info": {"calories": 260, "protein": 22}
+  }
+]
