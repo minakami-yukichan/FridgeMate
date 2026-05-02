@@ -61,12 +61,12 @@ const handleCardClick = () => {
 
 <style lang="scss" scoped>
 .recipe-card {
-  width: 160px;
+  width: 172px;
   background-color: #fff;
   border-radius: $uni-border-radius-lg;
   overflow: hidden;
   box-shadow: 0 4px 12px rgba(0,0,0,0.06);
-  margin-right: 16px;
+  margin-right: 10px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;

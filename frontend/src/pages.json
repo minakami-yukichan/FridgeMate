@@ -9,7 +9,7 @@
     {
       "path": "pages/index/index",
       "style": {
-        "navigationBarTitleText": "厨房决策助手"
+        "navigationBarTitleText": "首页"
       }
     },
     {
@@ -65,7 +65,7 @@
   ],
   "globalStyle": {
     "navigationBarTextStyle": "black",
-    "navigationBarTitleText": "厨房决策助手",
+    "navigationBarTitleText": "首页",
     "navigationBarBackgroundColor": "#ffffff",
     "backgroundColor": "#f5f6f8"
   }

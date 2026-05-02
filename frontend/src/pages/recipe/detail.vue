@@ -161,9 +161,11 @@ const isMissing = (name) => {
 
 const getInventoryQty = (ingName) => {
   if (!inventoryList.value.length) return '0';
-  const match = inventoryList.value.find(item => item.ingredient_name === ingName);
-  if (match) {
-    return `${match.quantity}${match.unit}`;
+  const matches = inventoryList.value.filter(item => item.ingredient_name === ingName);
+  if (matches.length > 0) {
+    const total = matches.reduce((sum, item) => sum + parseFloat(item.quantity || 0), 0);
+    const rounded = Math.round(total * 100) / 100;
+    return `${rounded}${matches[0].unit}`;
   }
   return '0';
 };
@@ -199,7 +201,7 @@ const handleCookDone = async () => {
           uni.showToast({ title: '做菜记录已保存', icon: 'success' });
 
           setTimeout(() => {
-            uni.navigateTo({ url: '/pages/history/index' });
+            uni.reLaunch({ url: '/pages/history/index' });
           }, 1000);
         } catch (err) {
           console.error('Cook done failed', err);

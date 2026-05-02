@@ -11,12 +11,6 @@
           <text class="greeting">Hi, {{ userStore.username }}</text>
           <text class="sub-greeting">今天想吃点什么呢？</text>
         </view>
-        <view class="welcome-right">
-          <text class="action-top-btn" @click="goToHistory">🕒 历史</text>
-          <text class="action-top-btn" @click="goToDialogue">🤖 助手</text>
-          <text class="action-top-btn" @click="goToShopping">🛒 清单</text>
-          <text class="action-top-btn" @click="goToProfile">👨‍🍳 个人</text>
-        </view>
       </view>
 
       <!-- Inventory Dashboard -->
@@ -43,23 +37,6 @@
         </view>
       </view>
 
-      <!-- Today's Recommendations -->
-      <view class="section" v-if="overviewData.today_recommendations?.length > 0">
-        <view class="section-header">
-          <text class="title">今日推荐</text>
-          <text class="more">查看更多</text>
-        </view>
-        <scroll-view class="horizontal-scroll" scroll-x="true" show-scrollbar="false">
-          <view class="scroll-wrapper">
-            <RecipeCard 
-              v-for="recipe in overviewData.today_recommendations" 
-              :key="recipe.recipe_id" 
-              :recipe="recipe" 
-            />
-          </view>
-        </scroll-view>
-      </view>
-
       <!-- Expiring Rescue -->
       <view class="section" v-if="overviewData.expiring_recommendations?.length > 0">
         <view class="section-header">
@@ -75,6 +52,75 @@
             />
           </view>
         </scroll-view>
+      </view>
+
+      <!-- Today's Recommendations -->
+      <view class="section" v-if="overviewData.today_recommendations?.length > 0">
+        <view class="section-header">
+          <text class="title">今日推荐</text>
+          <text class="more" @click="goToRecipeSearch">查看更多</text>
+        </view>
+        <view class="waterfall-grid">
+          <!-- Left Column -->
+          <view class="waterfall-column">
+            <view 
+              class="waterfall-item" 
+              v-for="recipe in leftColumn" 
+              :key="recipe.recipe_id"
+              @click="goToRecipeDetail(recipe.recipe_id, recipe.match_rate)"
+            >
+              <view class="item-img-box" :style="{ height: getItemImageHeight(recipe) }">
+                <image class="item-img" :src="recipe.image_url || defaultImg" mode="aspectFill"></image>
+                <view class="difficulty-badge" :class="getDifficultyClass(recipe.difficulty_level)">
+                  {{ recipe.difficulty_level }}
+                </view>
+              </view>
+              <view class="item-info">
+                <text class="item-title">{{ recipe.recipe_name }}</text>
+                <view class="item-tags">
+                  <text class="tag" v-if="recipe.cuisine_type">{{ recipe.cuisine_type }}</text>
+                  <text class="tag" v-if="recipe.flavor_type">{{ recipe.flavor_type }}</text>
+                </view>
+                <view class="item-footer">
+                  <text class="time">⏱ {{ recipe.cooking_time }}分钟</text>
+                  <text class="match" v-if="recipe.match_rate !== undefined">
+                    {{ (recipe.match_rate * 100).toFixed(0) }}%
+                  </text>
+                </view>
+              </view>
+            </view>
+          </view>
+
+          <!-- Right Column -->
+          <view class="waterfall-column">
+            <view 
+              class="waterfall-item" 
+              v-for="recipe in rightColumn" 
+              :key="recipe.recipe_id"
+              @click="goToRecipeDetail(recipe.recipe_id, recipe.match_rate)"
+            >
+              <view class="item-img-box" :style="{ height: getItemImageHeight(recipe) }">
+                <image class="item-img" :src="recipe.image_url || defaultImg" mode="aspectFill"></image>
+                <view class="difficulty-badge" :class="getDifficultyClass(recipe.difficulty_level)">
+                  {{ recipe.difficulty_level }}
+                </view>
+              </view>
+              <view class="item-info">
+                <text class="item-title">{{ recipe.recipe_name }}</text>
+                <view class="item-tags">
+                  <text class="tag" v-if="recipe.cuisine_type">{{ recipe.cuisine_type }}</text>
+                  <text class="tag" v-if="recipe.flavor_type">{{ recipe.flavor_type }}</text>
+                </view>
+                <view class="item-footer">
+                  <text class="time">⏱ {{ recipe.cooking_time }}分钟</text>
+                  <text class="match" v-if="recipe.match_rate !== undefined">
+                    {{ (recipe.match_rate * 100).toFixed(0) }}%
+                  </text>
+                </view>
+              </view>
+            </view>
+          </view>
+        </view>
       </view>
 
       <!-- Personalized Recommendations -->
@@ -93,11 +139,35 @@
         </scroll-view>
       </view>
     </view>
+
+    <!-- Fixed Bottom Tab Bar -->
+    <view class="bottom-tab-bar">
+      <view class="tab-item active">
+        <text class="icon">🏠</text>
+        <text class="label">首页</text>
+      </view>
+      <view class="tab-item" @click="goToHistory">
+        <text class="icon">🕒</text>
+        <text class="label">历史</text>
+      </view>
+      <view class="tab-item tab-item-assistant" @click="goToDialogue">
+        <text class="icon">🤖</text>
+        <text class="label">助手</text>
+      </view>
+      <view class="tab-item" @click="goToShopping">
+        <text class="icon">🛒</text>
+        <text class="label">清单</text>
+      </view>
+      <view class="tab-item" @click="goToProfile">
+        <text class="icon">👨‍🍳</text>
+        <text class="label">个人</text>
+      </view>
+    </view>
   </view>
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
 import http from '../../utils/request';
 import { useUserStore } from '../../store/user';
@@ -106,6 +176,27 @@ import RecipeCard from '../../components/RecipeCard.vue';
 const userStore = useUserStore();
 const loading = ref(true);
 const overviewData = ref(null);
+
+const leftColumn = computed(() => {
+  if (!overviewData.value || !overviewData.value.today_recommendations) return [];
+  return overviewData.value.today_recommendations.filter((_, idx) => idx % 2 === 0);
+});
+
+const rightColumn = computed(() => {
+  if (!overviewData.value || !overviewData.value.today_recommendations) return [];
+  return overviewData.value.today_recommendations.filter((_, idx) => idx % 2 === 1);
+});
+
+const getItemImageHeight = (recipe) => {
+  if (!recipe) return '165px';
+  const idStr = String(recipe.recipe_id || recipe.id || recipe.recipe_name || 'default');
+  let hash = 0;
+  for (let i = 0; i < idStr.length; i++) {
+    hash = idStr.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  const heights = ['140px', '180px', '225px', '165px'];
+  return heights[Math.abs(hash) % 4];
+};
 
 const fetchOverview = async () => {
   try {
@@ -129,23 +220,44 @@ onShow(() => {
 });
 
 const goToInventory = () => {
-  uni.navigateTo({ url: '/pages/inventory/list' });
+  uni.reLaunch({ url: '/pages/inventory/list' });
 };
 
 const goToHistory = () => {
-  uni.navigateTo({ url: '/pages/history/index' });
+  uni.reLaunch({ url: '/pages/history/index' });
 };
 
 const goToDialogue = () => {
-  uni.navigateTo({ url: '/pages/dialogue/index' });
+  uni.reLaunch({ url: '/pages/dialogue/index' });
 };
 
 const goToShopping = () => {
-  uni.navigateTo({ url: '/pages/shopping/index' });
+  uni.reLaunch({ url: '/pages/shopping/index' });
 };
 
 const goToProfile = () => {
-  uni.navigateTo({ url: '/pages/profile/profile' });
+  uni.reLaunch({ url: '/pages/profile/profile' });
+};
+
+const goToRecipeSearch = () => {
+  uni.navigateTo({ url: '/pages/recipe/search' });
+};
+
+const defaultImg = 'https://images.unsplash.com/photo-1498837167339-4705a201c107?q=80&w=500&auto=format&fit=crop';
+
+const goToRecipeDetail = (id, matchRate) => {
+  uni.navigateTo({
+    url: `/pages/recipe/detail?id=${id}&match_rate=${matchRate || 0}`
+  });
+};
+
+const getDifficultyClass = (level) => {
+  switch (level) {
+    case '简单': return 'badge-easy';
+    case '中等': return 'badge-medium';
+    case '困难': return 'badge-hard';
+    default: return 'badge-easy';
+  }
 };
 </script>
 
@@ -153,7 +265,7 @@ const goToProfile = () => {
 .home-container {
   min-height: 100vh;
   background-color: $uni-bg-color-grey;
-  padding-bottom: 40px;
+  padding-bottom: 100px;
 }
 
 .loading-state {
@@ -166,7 +278,7 @@ const goToProfile = () => {
 }
 
 .welcome-header {
-  padding: 30px 20px 20px;
+  padding: 30px 12px 20px;
   background-color: #fff;
   border-bottom-left-radius: 20px;
   border-bottom-right-radius: 20px;
@@ -215,7 +327,7 @@ const goToProfile = () => {
 }
 
 .dashboard-card {
-  margin: 20px;
+  margin: 16px 6px;
   position: relative;
   background: #fff;
   border-radius: 16px;
@@ -278,7 +390,7 @@ const goToProfile = () => {
   margin-top: 24px;
   
   .section-header {
-    padding: 0 20px;
+    padding: 0 12px;
     margin-bottom: 12px;
     display: flex;
     justify-content: space-between;
@@ -307,11 +419,193 @@ const goToProfile = () => {
     
     .scroll-wrapper {
       display: flex;
-      padding: 10px 20px 20px;
+      padding: 4px 6px 12px;
       /* Optional: Use a pseudo element for right padding */
       &::after {
         content: '';
         padding-right: 4px;
+      }
+    }
+  }
+
+  .waterfall-grid {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 6px 12px;
+
+    .waterfall-column {
+      width: calc(50% - 3px);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .waterfall-item {
+      width: 100%;
+      margin-bottom: 6px;
+      background-color: #ffffff;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+      display: flex;
+      flex-direction: column;
+      border: 1px solid #f0f2f5;
+      transition: transform 0.2s ease-in-out;
+
+      &:active {
+        transform: scale(0.98);
+      }
+
+      .item-img-box {
+        position: relative;
+        width: 100%;
+
+        .item-img {
+          width: 100%;
+          height: 100%;
+        }
+
+        .difficulty-badge {
+          position: absolute;
+          top: 8px;
+          right: 8px;
+          padding: 2px 8px;
+          border-radius: 12px;
+          font-size: 10px;
+          color: #fff;
+          font-weight: bold;
+          z-index: 2;
+        }
+
+        .badge-easy { background-color: $uni-color-success; }
+        .badge-medium { background-color: $uni-color-warning; }
+        .badge-hard { background-color: $uni-color-error; }
+      }
+
+      .item-info {
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+
+        .item-title {
+          font-size: 14px;
+          font-weight: bold;
+          color: #2d3748;
+          margin-bottom: 6px;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .item-tags {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px;
+          margin-bottom: 8px;
+
+          .tag {
+            font-size: 10px;
+            color: $uni-color-primary;
+            background-color: #fff1f0;
+            padding: 1px 6px;
+            border-radius: 4px;
+          }
+        }
+
+        .item-footer {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-top: auto;
+
+          .time {
+            font-size: 11px;
+            color: $uni-text-color-grey;
+          }
+
+          .match {
+            font-size: 11px;
+            color: #ff4d4f;
+            font-weight: bold;
+          }
+        }
+      }
+    }
+  }
+}
+
+.bottom-tab-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 64px;
+  background-color: #ffffff;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  box-shadow: 0 -4px 15px rgba(0, 0, 0, 0.05);
+  border-top: 1px solid #f0f2f5;
+  z-index: 100;
+  padding-bottom: env(safe-area-inset-bottom);
+
+  .tab-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    height: 100%;
+    cursor: pointer;
+
+    .icon {
+      font-size: 20px;
+      margin-bottom: 3px;
+    }
+
+    .label {
+      font-size: 11px;
+      color: #718096;
+    }
+
+    &.active {
+      .label {
+        color: $uni-color-primary;
+        font-weight: bold;
+      }
+    }
+
+    &.tab-item-assistant {
+      position: relative;
+      top: -12px;
+      width: 58px;
+      height: 58px;
+      background: linear-gradient(135deg, #ff6b6b 0%, #ff8787 100%);
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(255, 107, 107, 0.4);
+      border: 3px solid #ffffff;
+      z-index: 101;
+      flex: none;
+      transition: transform 0.2s;
+
+      &:active {
+        transform: scale(0.92);
+      }
+
+      .icon {
+        font-size: 24px;
+        margin-bottom: 0;
+        color: #fff;
+      }
+
+      .label {
+        font-size: 10px;
+        color: #ffffff;
+        font-weight: bold;
       }
     }
   }

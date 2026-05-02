@@ -76,6 +76,30 @@
         退出登录
       </button>
     </view>
+
+    <!-- Fixed Bottom Tab Bar -->
+    <view class="bottom-tab-bar">
+      <view class="tab-item" @click="goToHome">
+        <text class="icon">🏠</text>
+        <text class="label">首页</text>
+      </view>
+      <view class="tab-item" @click="goToHistory">
+        <text class="icon">🕒</text>
+        <text class="label">历史</text>
+      </view>
+      <view class="tab-item tab-item-assistant" @click="goToDialogue">
+        <text class="icon">🤖</text>
+        <text class="label">助手</text>
+      </view>
+      <view class="tab-item" @click="goToShopping">
+        <text class="icon">🛒</text>
+        <text class="label">清单</text>
+      </view>
+      <view class="tab-item active">
+        <text class="icon">👨‍🍳</text>
+        <text class="label">个人</text>
+      </view>
+    </view>
   </view>
 </template>
 
@@ -156,13 +180,29 @@ const handleLogout = () => {
 onShow(() => {
   fetchProfile();
 });
+
+const goToHome = () => {
+  uni.reLaunch({ url: '/pages/index/index' });
+};
+
+const goToHistory = () => {
+  uni.reLaunch({ url: '/pages/history/index' });
+};
+
+const goToDialogue = () => {
+  uni.reLaunch({ url: '/pages/dialogue/index' });
+};
+
+const goToShopping = () => {
+  uni.reLaunch({ url: '/pages/shopping/index' });
+};
 </script>
 
 <style lang="scss" scoped>
 .profile-container {
   min-height: 100vh;
   background-color: #f7fafc;
-  padding: 24px 20px 40px;
+  padding: 24px 20px 100px;
 }
 
 .loading-state {
@@ -286,6 +326,83 @@ onShow(() => {
 
   &:active {
     background-color: #fff5f5;
+  }
+}
+
+.bottom-tab-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 64px;
+  background-color: #ffffff;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  box-shadow: 0 -4px 15px rgba(0, 0, 0, 0.05);
+  border-top: 1px solid #f0f2f5;
+  z-index: 100;
+  padding-bottom: env(safe-area-inset-bottom);
+
+  .tab-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    height: 100%;
+    cursor: pointer;
+
+    .icon {
+      font-size: 20px;
+      margin-bottom: 3px;
+    }
+
+    .label {
+      font-size: 11px;
+      color: #718096;
+    }
+
+    &.active {
+      .label {
+        color: $uni-color-primary;
+        font-weight: bold;
+      }
+    }
+
+    &.tab-item-assistant {
+      position: relative;
+      top: -12px;
+      width: 58px;
+      height: 58px;
+      background: linear-gradient(135deg, #ff6b6b 0%, #ff8787 100%);
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(255, 107, 107, 0.4);
+      border: 3px solid #ffffff;
+      z-index: 101;
+      flex: none;
+      transition: transform 0.2s;
+
+      &:active {
+        transform: scale(0.92);
+      }
+
+      .icon {
+        font-size: 24px;
+        margin-bottom: 0;
+        color: #fff;
+      }
+
+      .label {
+        font-size: 10px;
+        color: #ffffff;
+        font-weight: bold;
+      }
+    }
   }
 }
 </style>
