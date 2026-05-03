@@ -21,6 +21,9 @@ export const useUserStore = defineStore('user', {
       this.username = '';
       this.token = '';
       this.profile = null;
+    },
+    logout() {
+      this.clearToken();
     }
   },
   // Use pinia-plugin-persistedstate to save in local storage automatically

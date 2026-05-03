@@ -3,6 +3,8 @@ __pycache__/
 *.pyc
 backend/.env
 plan_build_project/
+recipe_generation/out/
+recipe_generation/.venv/
 
 # Frontend ignores
 frontend/node_modules/

@@ -1,7 +1,7 @@
-from datetime import date
+from datetime import date, timedelta
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import func, select
+from sqlalchemy import String, and_, case, func, literal, select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -19,6 +19,29 @@ from app.schemas import (
 )
 
 router = APIRouter(prefix="/api/inventory", tags=["库存"])
+
+# Query param filter must match calc_status return values
+STATUS_FILTER_ALLOWED = frozenset({"fresh", "low", "expiring", "expired", "empty"})
+
+
+def derived_status_sql(today: date):
+    """SQL expression matching calc_status() branch order (single source of truth for list filter)."""
+    window_end = today + timedelta(days=3)
+    s = String()
+    return case(
+        (and_(Inventory.expiry_date.isnot(None), Inventory.expiry_date < today), literal("expired", type_=s)),
+        (Inventory.quantity <= 0, literal("empty", type_=s)),
+        (
+            and_(
+                Inventory.expiry_date.isnot(None),
+                Inventory.expiry_date >= today,
+                Inventory.expiry_date <= window_end,
+            ),
+            literal("expiring", type_=s),
+        ),
+        (Inventory.quantity < 2, literal("low", type_=s)),
+        else_=literal("fresh", type_=s),
+    )
 
 
 def calc_status(item: Inventory) -> str:
@@ -58,22 +81,32 @@ def list_inventory(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    query = select(Inventory).where(Inventory.user_id == current_user.user_id)
-    if category:
-        query = query.where(Inventory.ingredient_category == category)
-    if keyword:
-        query = query.where(Inventory.ingredient_name.like(f"%{keyword}%"))
+    status_key = status.strip() if status else None
+    if status_key and status_key not in STATUS_FILTER_ALLOWED:
+        raise BizException(4000, "bad request")
 
-    total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
+    today = date.today()
+    derived = derived_status_sql(today)
+
+    conditions: list = [Inventory.user_id == current_user.user_id]
+    if category:
+        conditions.append(Inventory.ingredient_category == category)
+    if keyword:
+        conditions.append(Inventory.ingredient_name.like(f"%{keyword}%"))
+    if status_key:
+        conditions.append(derived == status_key)
+
+    total = db.scalar(select(func.count()).select_from(Inventory).where(*conditions)) or 0
+
     rows = db.scalars(
-        query.order_by(Inventory.updated_at.desc())
+        select(Inventory)
+        .where(*conditions)
+        .order_by(Inventory.updated_at.desc())
         .offset((page - 1) * page_size)
         .limit(page_size)
     ).all()
 
     items = [to_item(row) for row in rows]
-    if status:
-        items = [item for item in items if item.status == status]
 
     data = PaginatedInventoryData(
         list=items,

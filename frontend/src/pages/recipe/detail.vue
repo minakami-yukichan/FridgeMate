@@ -48,21 +48,21 @@
               class="ingredient-item"
               v-for="(ing, idx) in recipe.ingredient_list"
               :key="idx"
-              :class="{ 'missing': isMissing(ing.name) }"
+              :class="{ 'missing': isIngredientShort(ing) }"
             >
               <view class="left-info">
                 <text class="bullet">•</text>
                 <view class="name-box">
                   <text class="name">{{ ing.name }}</text>
                   <!-- Beautiful inventory visual indicator -->
-                  <text class="inventory-indicator" :class="{ 'have': !isMissing(ing.name) }">
-                    当前库存: {{ getInventoryQty(ing.name) || '查询中...' }}
+                  <text class="inventory-indicator" :class="{ 'have': !isIngredientShort(ing) }">
+                    当前库存: {{ getInventoryDisplay(ing) }}
                   </text>
                 </view>
               </view>
               <view class="right-actions">
                 <text class="quantity">{{ ing.quantity }}{{ ing.unit }}</text>
-                <text class="status-indicator" v-if="isMissing(ing.name)">缺失</text>
+                <text class="status-indicator" v-if="isIngredientShort(ing)">{{ ingredientShortLabel(ing) }}</text>
                 <view
                   class="add-to-cart-btn"
                   :class="{ loading: addingToCart[idx] }"
@@ -94,8 +94,17 @@
 
         <!-- Fixed bottom actions -->
         <view class="bottom-actions">
-          <button class="cook-btn" :loading="cooking" @click="handleCookDone">
-            我做完了 (自动扣除库存)
+          <view v-if="cookBlocked" class="cook-blocked-hint">
+            <text>后端会按「名称 + 单位」匹配库存并一次性扣减；有任一食材未备齐或与库存单位不一致时无法完成记录。</text>
+          </view>
+          <button
+            class="cook-btn"
+            :class="{ 'cook-btn-disabled': cookBlocked }"
+            :disabled="cookBlocked"
+            :loading="cooking"
+            @click="handleCookDone"
+          >
+            {{ cookBlocked ? '请先备齐食材' : '我做完了 (自动扣除库存)' }}
           </button>
         </view>
 
@@ -105,7 +114,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import http from '../../utils/request';
 
@@ -154,30 +163,55 @@ const goBack = () => {
   uni.navigateBack();
 };
 
-const isMissing = (name) => {
-  if (!recipe.value || !recipe.value.missing_ingredients) return false;
-  return recipe.value.missing_ingredients.some(item => item.name === name);
+/** 与后端 history/add 一致：按「食材名 + 单位」找第一条库存，且数量需 >= 菜谱用量 */
+const inventoryRowForIngredient = (ing) => {
+  return inventoryList.value.find(
+    (item) => item.ingredient_name === ing.name && item.unit === ing.unit
+  );
 };
 
-const getInventoryQty = (ingName) => {
-  if (!inventoryList.value.length) return '0';
-  const matches = inventoryList.value.filter(item => item.ingredient_name === ingName);
-  if (matches.length > 0) {
-    const total = matches.reduce((sum, item) => sum + parseFloat(item.quantity || 0), 0);
-    const rounded = Math.round(total * 100) / 100;
-    return `${rounded}${matches[0].unit}`;
-  }
-  return '0';
+const cookRequirementOk = (ing) => {
+  const row = inventoryRowForIngredient(ing);
+  if (!row) return false;
+  return Number(row.quantity) >= Number(ing.quantity);
 };
+
+const isIngredientShort = (ing) => {
+  if (!ing || !recipe.value) return true;
+  if (recipe.value.missing_ingredients?.length) {
+    if (recipe.value.missing_ingredients.some((m) => m.name === ing.name)) return true;
+  }
+  return !cookRequirementOk(ing);
+};
+
+const ingredientShortLabel = (ing) => {
+  const row = inventoryRowForIngredient(ing);
+  if (!row) return '缺失';
+  return '不足';
+};
+
+const getInventoryDisplay = (ing) => {
+  const row = inventoryRowForIngredient(ing);
+  if (row) {
+    const q = Math.round(Number(row.quantity) * 100) / 100;
+    return `${q}${row.unit}`;
+  }
+  return '无（需名称与单位一致）';
+};
+
+const cookBlocked = computed(() => {
+  if (!recipe.value?.ingredient_list?.length) return false;
+  return recipe.value.ingredient_list.some((ing) => !cookRequirementOk(ing));
+});
 
 const toggleFavorite = async () => {
   try {
     if (recipe.value.is_favorite) {
-      await http.delete(`/api/favorites/remove/${recipeId.value}`);
+      await http.delete(`/api/favorite/remove/${recipeId.value}`);
       recipe.value.is_favorite = false;
       uni.showToast({ title: '已取消收藏', icon: 'none' });
     } else {
-      await http.post('/api/favorites/add', { recipe_id: recipeId.value });
+      await http.post('/api/favorite/add', { recipe_id: recipeId.value });
       recipe.value.is_favorite = true;
       uni.showToast({ title: '已加入收藏', icon: 'success' });
     }
@@ -187,6 +221,13 @@ const toggleFavorite = async () => {
 };
 
 const handleCookDone = async () => {
+  if (cookBlocked.value) {
+    uni.showToast({
+      title: '请先备齐所有食材，名称与单位需与冰箱库存一致',
+      icon: 'none'
+    });
+    return;
+  }
   uni.showModal({
     title: '美味出炉',
     content: '标记为已烹饪？这会自动扣除库存中的对应食材。',
@@ -538,6 +579,17 @@ const addToShoppingList = async (ing, idx) => {
   padding: 12px 20px;
   box-shadow: 0 -4px 15px rgba(0,0,0,0.04);
 
+  .cook-blocked-hint {
+    margin-bottom: 10px;
+    padding: 10px 12px;
+    background-color: #fff7e6;
+    border: 1px solid #ffd591;
+    border-radius: 10px;
+    font-size: 12px;
+    color: #8c6d1f;
+    line-height: 1.5;
+  }
+
   .cook-btn {
     width: 100%;
     height: 48px;
@@ -552,6 +604,19 @@ const addToShoppingList = async (ing, idx) => {
 
     &:active {
       transform: scale(0.98);
+    }
+
+    &.cook-btn-disabled,
+    &[disabled] {
+      background: #e2e8f0;
+      color: #718096;
+      box-shadow: none;
+      opacity: 1;
+    }
+
+    &.cook-btn-disabled:active,
+    &[disabled]:active {
+      transform: none;
     }
   }
 }
