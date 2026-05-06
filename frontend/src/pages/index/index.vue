@@ -37,6 +37,18 @@
         </view>
       </view>
 
+      <!-- Quick shortcut: In-stock recipes -->
+      <view class="quick-shortcut-card" @click="goToInStockRecipes">
+        <view class="shortcut-content">
+          <text class="shortcut-icon">🧊</text>
+          <view class="shortcut-text">
+            <text class="shortcut-title">冰箱里就能做</text>
+            <text class="shortcut-desc">不差食材就可以做的菜</text>
+          </view>
+        </view>
+        <text class="shortcut-arrow">→</text>
+      </view>
+
       <!-- Expiring Rescue -->
       <view class="section" v-if="overviewData.expiring_recommendations?.length > 0">
         <view class="section-header">
@@ -298,6 +310,10 @@ const goToRecipeSearch = () => {
   uni.navigateTo({ url: '/pages/recipe/search' });
 };
 
+const goToInStockRecipes = () => {
+  uni.navigateTo({ url: '/pages/recipe/search?only_in_stock=1' });
+};
+
 const defaultImg = 'https://images.unsplash.com/photo-1498837167339-4705a201c107?q=80&w=500&auto=format&fit=crop';
 
 const goToRecipeDetail = (recipe) => {
@@ -464,6 +480,56 @@ const getDifficultyClass = (level) => {
     padding: 10px 0;
     font-size: 12px;
     color: $uni-color-primary;
+    font-weight: bold;
+  }
+}
+
+.quick-shortcut-card {
+  margin: 12px 6px;
+  padding: 16px 16px;
+  background: linear-gradient(135deg, #4a90e2 0%, #357abd 100%);
+  border-radius: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 6px 16px rgba(74, 144, 226, 0.25);
+  transition: transform 0.2s ease-in-out;
+
+  &:active {
+    transform: scale(0.98);
+  }
+
+  .shortcut-content {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1;
+
+    .shortcut-icon {
+      font-size: 28px;
+    }
+
+    .shortcut-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+
+      .shortcut-title {
+        font-size: 15px;
+        font-weight: bold;
+        color: #fff;
+      }
+
+      .shortcut-desc {
+        font-size: 12px;
+        color: rgba(255, 255, 255, 0.9);
+      }
+    }
+  }
+
+  .shortcut-arrow {
+    font-size: 18px;
+    color: #fff;
     font-weight: bold;
   }
 }

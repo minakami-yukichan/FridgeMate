@@ -1,17 +1,22 @@
 <template>
   <view class="search-container">
-    <!-- Header search bar -->
-    <view class="header-section">
+    <!-- Header search bar or title -->
+    <view class="header-section" v-if="!onlyInStock">
       <view class="search-bar">
-        <input 
-          class="search-input" 
-          type="text" 
-          v-model="keyword" 
-          placeholder="搜你想吃的菜谱名称..." 
+        <input
+          class="search-input"
+          type="text"
+          v-model="keyword"
+          placeholder="搜你想吃的菜谱名称..."
           @confirm="onSearch"
         />
         <text class="search-icon">🔍</text>
       </view>
+    </view>
+
+    <view class="header-section" v-else>
+      <text class="in-stock-title">冰箱里就能做</text>
+      <text class="in-stock-subtitle">以下菜谱无需额外采购食材</text>
     </view>
 
     <!-- Content result area -->
@@ -52,7 +57,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import http from '../../utils/request';
 
@@ -62,12 +67,20 @@ const page = ref(1);
 const pageSize = ref(20);
 const hasMore = ref(true);
 const loading = ref(false);
+const onlyInStock = ref(false);
 
 const defaultImg = 'https://images.unsplash.com/photo-1498837167339-4705a201c107?q=80&w=500&auto=format&fit=crop';
+
+const pageTitle = computed(() => {
+  return onlyInStock.value ? '冰箱里就能做' : '菜谱搜索';
+});
 
 onLoad((options) => {
   if (options.keyword) {
     keyword.value = options.keyword;
+  }
+  if (options.only_in_stock === '1' || options.only_in_stock === 1) {
+    onlyInStock.value = true;
   }
   fetchSearch(true);
 });
@@ -79,24 +92,35 @@ const fetchSearch = async (reset = false) => {
     recipeList.value = [];
     hasMore.value = true;
   }
-  
+
   if (!hasMore.value) return;
 
   try {
     loading.value = true;
-    const params = {
-      page: page.value,
-      page_size: pageSize.value
-    };
-    if (keyword.value) params.keyword = keyword.value;
 
-    const res = await http.get('/api/recipe/search', { params });
-    
-    recipeList.value = [...recipeList.value, ...res.list];
-    hasMore.value = res.has_more;
-    page.value += 1;
+    if (onlyInStock.value) {
+      const payload = {
+        only_in_stock: true,
+        page: page.value,
+        page_size: pageSize.value
+      };
+      const res = await http.post('/api/recommend/by-inventory', payload);
+      recipeList.value = [...recipeList.value, ...(res.recommendations || [])];
+      hasMore.value = res.has_more || false;
+      page.value += 1;
+    } else {
+      const params = {
+        page: page.value,
+        page_size: pageSize.value
+      };
+      if (keyword.value) params.keyword = keyword.value;
+      const res = await http.get('/api/recipe/search', { params });
+      recipeList.value = [...recipeList.value, ...res.list];
+      hasMore.value = res.has_more;
+      page.value += 1;
+    }
   } catch (err) {
-    console.error('Search recipes failed', err);
+    console.error('Fetch recipes failed', err);
   } finally {
     loading.value = false;
   }
@@ -127,6 +151,8 @@ const goToDetail = (id) => {
   padding: 16px 20px;
   background-color: #fff;
   border-bottom: 1px solid #f0f0f0;
+  display: flex;
+  flex-direction: column;
 
   .search-bar {
     position: relative;
@@ -147,6 +173,18 @@ const goToDetail = (id) => {
       height: 100%;
       font-size: 14px;
     }
+  }
+
+  .in-stock-title {
+    font-size: 18px;
+    font-weight: bold;
+    color: #2d3748;
+    margin-bottom: 4px;
+  }
+
+  .in-stock-subtitle {
+    font-size: 12px;
+    color: $uni-text-color-grey;
   }
 }
 
