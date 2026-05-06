@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.deps import get_current_user
-from app.llm import extract_requirements
+from app.llm import extract_requirements, generate_chat_reply
 from app.recommend import recommend_by_inventory
 from app.response import success
 from app.schemas import ByInventoryData, ByInventoryRequest, DialogueData, DialogueRequest
@@ -112,10 +112,15 @@ def by_dialogue(
         if session_state["collected"].get(key)
     )
     if filled_count < 2:
+        system_reply = generate_chat_reply(
+            collected=session_state["collected"],
+            stage="clarifying",
+            recommendations_count=0,
+        )
         data = DialogueData(
             session_id=session_id,
             stage="clarifying",
-            system_reply="我还需要补充一点信息，才能更准确地推荐。",
+            system_reply=system_reply,
             suggested_questions=[
                 "你偏好什么菜系？",
                 "几个人吃？",
@@ -128,10 +133,15 @@ def by_dialogue(
         return success(data.model_dump())
 
     recommendations, _ = recommend_by_inventory(db, current_user, limit=5, only_in_stock=False)
+    system_reply = generate_chat_reply(
+        collected=session_state["collected"],
+        stage="result",
+        recommendations_count=len(recommendations),
+    )
     data = DialogueData(
         session_id=session_id,
         stage="result",
-        system_reply="根据你的需求，我给你推荐这些菜。",
+        system_reply=system_reply,
         suggested_questions=[],
         collected_requirements=session_state["collected"],
         recommendations=recommendations,

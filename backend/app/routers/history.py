@@ -197,10 +197,17 @@ def add_history(
 
     if payload.adjustments:
         adjust_map = {adj.inventory_id: adj.actual_used for adj in payload.adjustments}
-        plan = [(inv, adjust_map.get(inv.inventory_id, used)) for inv, used in plan]
         for inv_id in adjust_map:
             if inv_id not in inv_by_id:
                 raise BizException(4000, "bad request")
+        for requested in adjust_map.values():
+            if float(requested) < 0:
+                raise BizException(4000, "bad request")
+        # adjustments 仅允许在本次扣减计划内下调，不允许上调超过原计划值
+        plan = [
+            (inv, min(float(adjust_map.get(inv.inventory_id, used)), float(used)))
+            for inv, used in plan
+        ]
 
     updates = []
     try:

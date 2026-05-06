@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from uuid import uuid4
 
 from sqlalchemy import JSON, Date, DateTime, ForeignKey, Integer, Numeric, String, Text
@@ -9,6 +9,11 @@ from app.database import Base
 
 def _id() -> str:
     return str(uuid4())
+
+
+def _utc_now_naive() -> datetime:
+    # Keep DB DateTime columns naive while avoiding deprecated datetime.utcnow usage.
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 class User(Base):
@@ -25,9 +30,9 @@ class User(Base):
     food_allergies: Mapped[list[str]] = mapped_column(JSON, default=list)
     disliked_ingredients: Mapped[list[str]] = mapped_column(JSON, default=list)
 
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_utc_now_naive)
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, onupdate=datetime.utcnow
+        DateTime, default=_utc_now_naive, onupdate=_utc_now_naive
     )
 
 
@@ -44,7 +49,7 @@ class Inventory(Base):
     expiry_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     notes: Mapped[str | None] = mapped_column(String(255), nullable=True)
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, onupdate=datetime.utcnow
+        DateTime, default=_utc_now_naive, onupdate=_utc_now_naive
     )
 
 
@@ -88,7 +93,7 @@ class Favorite(Base):
     favorite_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_id)
     user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.user_id"), index=True)
     recipe_id: Mapped[str] = mapped_column(String(36), ForeignKey("recipes.recipe_id"), index=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_utc_now_naive)
 
 
 class CookingHistory(Base):
@@ -105,7 +110,7 @@ class CookingHistory(Base):
     feedback_score: Mapped[int | None] = mapped_column(Integer, nullable=True)
     cooking_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     inventory_updates_json: Mapped[list[dict]] = mapped_column(JSON, default=list)
-    cooked_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    cooked_at: Mapped[datetime] = mapped_column(DateTime, default=_utc_now_naive)
 
 
 class ShoppingItem(Base):
@@ -120,7 +125,7 @@ class ShoppingItem(Base):
     source_recipe_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("recipes.recipe_id"), nullable=True
     )
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_utc_now_naive)
 
 
 class PrivateRecipe(Base):
@@ -134,9 +139,9 @@ class PrivateRecipe(Base):
     cooking_time: Mapped[int | None] = mapped_column(Integer, nullable=True)
     difficulty_level: Mapped[str | None] = mapped_column(String(8), nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_utc_now_naive)
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, onupdate=datetime.utcnow
+        DateTime, default=_utc_now_naive, onupdate=_utc_now_naive
     )
 
 
