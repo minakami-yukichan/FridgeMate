@@ -276,5 +276,5 @@ const goToInStockRecipes = async () => {
 | 优先级 | 项目 |
 |---|---|
 | **必须做** | #1 快捷引导选项、#3 菜谱详情匹配solved、#6 欢迎语丰富 solved、#8 菜谱图片、#9 首页快捷入口 solved |
-| **建议做** | #2 reLaunch 改 navigateTo、#5 购物清单一键入库 |
+| **建议做** | #2 reLaunch 改 navigateTo solved、#5 购物清单一键入库 solved |
 | **顺手改** | #4 默认图片本地化、#7 错误提示优化 |

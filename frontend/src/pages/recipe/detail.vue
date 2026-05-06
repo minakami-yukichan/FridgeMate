@@ -274,7 +274,7 @@ const handleCookDone = async () => {
           uni.showToast({ title: '做菜记录已保存', icon: 'success' });
 
           setTimeout(() => {
-            uni.reLaunch({ url: '/pages/history/index' });
+            uni.navigateTo({ url: '/pages/history/index' });
           }, 1000);
         } catch (err) {
           console.error('Cook done failed', err);

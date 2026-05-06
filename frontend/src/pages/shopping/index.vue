@@ -327,19 +327,19 @@ onShow(() => {
 });
 
 const goToHome = () => {
-  uni.reLaunch({ url: '/pages/index/index' });
+  uni.navigateTo({ url: '/pages/index/index' });
 };
 
 const goToHistory = () => {
-  uni.reLaunch({ url: '/pages/history/index' });
+  uni.navigateTo({ url: '/pages/history/index' });
 };
 
 const goToDialogue = () => {
-  uni.reLaunch({ url: '/pages/dialogue/index' });
+  uni.navigateTo({ url: '/pages/dialogue/index' });
 };
 
 const goToProfile = () => {
-  uni.reLaunch({ url: '/pages/profile/profile' });
+  uni.navigateTo({ url: '/pages/profile/profile' });
 };
 </script>
 

@@ -287,23 +287,23 @@ onShow(() => {
 });
 
 const goToInventory = () => {
-  uni.reLaunch({ url: '/pages/inventory/list' });
+  uni.navigateTo({ url: '/pages/inventory/list' });
 };
 
 const goToHistory = () => {
-  uni.reLaunch({ url: '/pages/history/index' });
+  uni.navigateTo({ url: '/pages/history/index' });
 };
 
 const goToDialogue = () => {
-  uni.reLaunch({ url: '/pages/dialogue/index' });
+  uni.navigateTo({ url: '/pages/dialogue/index' });
 };
 
 const goToShopping = () => {
-  uni.reLaunch({ url: '/pages/shopping/index' });
+  uni.navigateTo({ url: '/pages/shopping/index' });
 };
 
 const goToProfile = () => {
-  uni.reLaunch({ url: '/pages/profile/profile' });
+  uni.navigateTo({ url: '/pages/profile/profile' });
 };
 
 const goToRecipeSearch = () => {
