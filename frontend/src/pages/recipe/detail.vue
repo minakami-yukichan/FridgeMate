@@ -29,6 +29,23 @@
           </view>
         </view>
 
+        <!-- Match rate progress bar -->
+        <view class="match-progress-section" v-if="recipe.match_rate !== undefined || passedMatchRate > 0">
+          <view class="progress-bar">
+            <view class="progress-fill" :style="{ width: `${((passedMatchRate || recipe.match_rate) * 100).toFixed(1)}%` }"></view>
+          </view>
+          <view class="progress-labels">
+            <view class="label-group">
+              <text class="label-dot have">●</text>
+              <text class="label-text">已有: {{ getHaveIngredientsCount() }}种</text>
+            </view>
+            <view class="label-group">
+              <text class="label-dot missing">●</text>
+              <text class="label-text">缺少: {{ getMissingIngredientsCount() }}种</text>
+            </view>
+          </view>
+        </view>
+
         <!-- Meta tags -->
         <view class="meta-row">
           <text class="meta-tag">⏱ {{ recipe.cooking_time }}分钟</text>
@@ -186,6 +203,16 @@ const isIngredientShort = (ing) => {
     if (recipe.value.missing_ingredients.some((m) => m.name === ing.name)) return true;
   }
   return !cookRequirementOk(ing);
+};
+
+const getHaveIngredientsCount = () => {
+  if (!recipe.value?.ingredient_list?.length) return 0;
+  return recipe.value.ingredient_list.filter((ing) => !isIngredientShort(ing)).length;
+};
+
+const getMissingIngredientsCount = () => {
+  if (!recipe.value?.ingredient_list?.length) return 0;
+  return recipe.value.ingredient_list.filter((ing) => isIngredientShort(ing)).length;
 };
 
 const ingredientShortLabel = (ing) => {
@@ -404,6 +431,58 @@ const addToShoppingList = async (ing, idx) => {
       border: 1px solid #edf2f7;
       padding: 4px 10px;
       border-radius: 12px;
+    }
+  }
+
+  .match-progress-section {
+    margin-bottom: 24px;
+    padding: 12px 0;
+    border-bottom: 1px solid #edf2f7;
+
+    .progress-bar {
+      width: 100%;
+      height: 6px;
+      background-color: #edf2f7;
+      border-radius: 3px;
+      overflow: hidden;
+      margin-bottom: 10px;
+
+      .progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, $uni-color-success 0%, #52c41a 100%);
+        border-radius: 3px;
+        transition: width 0.4s ease-in-out;
+      }
+    }
+
+    .progress-labels {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+
+      .label-group {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+
+        .label-dot {
+          font-size: 10px;
+
+          &.have {
+            color: $uni-color-success;
+          }
+
+          &.missing {
+            color: $uni-color-error;
+          }
+        }
+
+        .label-text {
+          font-size: 11px;
+          color: #718096;
+          font-weight: 500;
+        }
+      }
     }
   }
 
