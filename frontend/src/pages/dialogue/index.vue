@@ -32,12 +32,13 @@
                   class="recipe-rec-item" 
                   v-for="rec in msg.recommendations" 
                   :key="rec.recipe_id"
-                  @click="goToDetail(rec.recipe_id)"
+                  @click="goToDetail(rec)"
                 >
                   <image class="rec-img" :src="rec.image_url || defaultImg" mode="aspectFill"></image>
                   <view class="rec-info">
                     <text class="rec-name">{{ rec.recipe_name }}</text>
-                    <text class="rec-meta">⏱ {{ rec.cooking_time }}分钟 | 🔥 {{ rec.difficulty_level }}</text>
+                    <text class="rec-meta" v-if="rec.cooking_time > 0">⏱ {{ rec.cooking_time }}分钟 | 🔥 {{ rec.difficulty_level }}</text>
+                    <text class="rec-meta" v-else>⏱ — | 🔥 {{ rec.difficulty_level }}</text>
                   </view>
                 </view>
               </view>
@@ -162,8 +163,14 @@ const scrollToBottom = () => {
   }, 100);
 };
 
-const goToDetail = (id) => {
-  uni.navigateTo({ url: `/pages/recipe/detail?id=${id}` });
+const goToDetail = (rec) => {
+  const id = rec.recipe_id;
+  const matchRate = rec.match_rate || 0;
+  const url =
+    rec.source === 'private'
+      ? `/pages/private-recipe/detail?id=${id}&match_rate=${matchRate}`
+      : `/pages/recipe/detail?id=${id}&match_rate=${matchRate}`;
+  uni.navigateTo({ url });
 };
 
 const goToHome = () => {

@@ -7,6 +7,7 @@
         :src="recipe.image_url || defaultImg" 
         mode="aspectFill"
       ></image>
+      <view v-if="recipe.source === 'private'" class="private-badge">私人</view>
       <view class="difficulty-badge" :class="difficultyClass">
         {{ recipe.difficulty_level }}
       </view>
@@ -21,7 +22,8 @@
       </view>
       
       <view class="footer-row">
-        <text class="time">⏱ {{ recipe.cooking_time }}分钟</text>
+        <text class="time" v-if="recipe.cooking_time > 0">⏱ {{ recipe.cooking_time }}分钟</text>
+        <text class="time" v-else>⏱ —</text>
         <text class="match-rate" v-if="recipe.match_rate !== undefined">
           匹配度: {{ (recipe.match_rate * 100).toFixed(0) }}%
         </text>
@@ -53,9 +55,13 @@ const difficultyClass = computed(() => {
 });
 
 const handleCardClick = () => {
-  uni.navigateTo({
-    url: `/pages/recipe/detail?id=${props.recipe.recipe_id}&match_rate=${props.recipe.match_rate || 0}`
-  });
+  const matchRate = props.recipe.match_rate || 0;
+  const id = props.recipe.recipe_id;
+  const url =
+    props.recipe.source === 'private'
+      ? `/pages/private-recipe/detail?id=${id}&match_rate=${matchRate}`
+      : `/pages/recipe/detail?id=${id}&match_rate=${matchRate}`;
+  uni.navigateTo({ url });
 };
 </script>
 
@@ -79,6 +85,19 @@ const handleCardClick = () => {
     .recipe-img {
       width: 100%;
       height: 100%;
+    }
+
+    .private-badge {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 10px;
+      color: #fff;
+      font-weight: bold;
+      background: rgba(0, 0, 0, 0.55);
+      z-index: 2;
     }
 
     .difficulty-badge {

@@ -61,6 +61,24 @@
       "style": {
         "navigationBarTitleText": "个人中心"
       }
+    },
+    {
+      "path": "pages/private-recipe/list",
+      "style": {
+        "navigationBarTitleText": "我的私人菜谱"
+      }
+    },
+    {
+      "path": "pages/private-recipe/add",
+      "style": {
+        "navigationBarTitleText": "记录私房菜"
+      }
+    },
+    {
+      "path": "pages/private-recipe/detail",
+      "style": {
+        "navigationBarTitleText": "私房菜详情"
+      }
     }
   ],
   "globalStyle": {

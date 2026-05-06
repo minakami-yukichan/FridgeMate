@@ -54,7 +54,10 @@
             <text class="item-name">{{ item.ingredient_name }}</text>
             <view class="item-meta">
               <text class="category-tag">{{ item.ingredient_category }}</text>
-              <text class="expiry-text" v-if="item.expiry_date">
+              <text class="date-text" v-if="item.purchase_date">
+                购买日: {{ item.purchase_date }}
+              </text>
+              <text class="date-text" v-if="item.expiry_date">
                 过期日: {{ item.expiry_date }}
               </text>
             </view>
@@ -241,6 +244,17 @@ const getStatusClass = (status) => {
   }
 };
 
+const getStatusText = (status) => {
+  switch (status) {
+    case 'fresh': return '新鲜';
+    case 'low': return '紧张';
+    case 'empty': return '用完';
+    case 'expiring': return '快过期';
+    case 'expired': return '已过期';
+    default: return status || '';
+  }
+};
+
 const goToHome = () => {
   uni.reLaunch({ url: '/pages/index/index' });
 };
@@ -378,7 +392,7 @@ const goToProfile = () => {
             border-radius: 4px;
           }
 
-          .expiry-text {
+          .date-text {
             font-size: 12px;
             color: $uni-text-color-grey;
           }

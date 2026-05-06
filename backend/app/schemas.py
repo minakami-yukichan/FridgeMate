@@ -1,7 +1,7 @@
 from datetime import date
 from typing import Literal
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, model_validator
 
 
 DietGoal = Literal["减脂", "高蛋白", "清淡", "无"]
@@ -48,7 +48,7 @@ class LoginData(BaseModel):
     expires_in: int
 
 
-IngredientCategory = Literal["蔬菜", "肉类", "海鲜", "调料", "主食", "饮品", "其他"]
+IngredientCategory = Literal["蔬菜", "水果", "肉类", "海鲜", "调料", "主食", "饮品", "其他"]
 DifficultyLevel = Literal["简单", "中等", "困难"]
 InventoryStatus = Literal["fresh", "low", "empty", "expiring", "expired"]
 
@@ -137,6 +137,8 @@ class RecommendationItem(RecipeSummary):
     match_rate: float
     missing_ingredients: list[RecipeIngredientSchema]
     reason: str
+    source: Literal["public", "private"] = "public"
+    private_recipe_id: str | None = None
 
 
 class ByInventoryRequest(BaseModel):
@@ -152,6 +154,7 @@ class ByInventoryData(BaseModel):
 
 class HomeOverviewData(BaseModel):
     inventory_summary: dict
+    private_recommendations: list[RecommendationItem]
     today_recommendations: list[RecommendationItem]
     expiring_recommendations: list[RecommendationItem]
     personalized_recommendations: list[RecommendationItem]
@@ -185,20 +188,37 @@ class HistoryAdjustment(BaseModel):
 
 
 class HistoryAddRequest(BaseModel):
-    recipe_id: str
+    recipe_id: str | None = None
+    private_recipe_id: str | None = None
     feedback_score: int | None = Field(default=None, ge=1, le=5)
     adjustments: list[HistoryAdjustment] | None = None
+    cooking_notes: str | None = Field(default=None, max_length=4000)
+
+    @model_validator(mode="after")
+    def exactly_one_recipe_ref(self):
+        has_pub = bool(self.recipe_id)
+        has_priv = bool(self.private_recipe_id)
+        if has_pub == has_priv:
+            raise ValueError("必须且只能提供 recipe_id 或 private_recipe_id 之一")
+        return self
 
 
 class HistoryRecord(BaseModel):
     history_id: str
-    recipe_id: str
+    source: Literal["public", "private"] = "public"
+    recipe_id: str | None = None
+    private_recipe_id: str | None = None
     recipe_name: str
     image_url: str | None
     cooking_time: int
     difficulty_level: str
     feedback_score: int | None
+    cooking_notes: str | None = None
     cooked_at: str
+
+
+class HistoryNotesUpdateRequest(BaseModel):
+    cooking_notes: str | None = Field(default=None, max_length=4000)
 
 
 class PaginatedHistoryData(BaseModel):
@@ -265,3 +285,54 @@ class ShoppingGenerateRequest(BaseModel):
     recipe_id: str | None = None
     combo_recipe_ids: list[str] | None = None
     merge_existing: bool = True
+
+
+class ShoppingBulkItem(BaseModel):
+    name: str = Field(min_length=1, max_length=64)
+    quantity: float = Field(gt=0)
+    unit: str = Field(min_length=1, max_length=16)
+
+
+class ShoppingBulkAddRequest(BaseModel):
+    """批量加入购物清单（不按菜谱外键关联，适合私房菜缺料等场景）。"""
+    items: list[ShoppingBulkItem] = Field(min_length=1, max_length=50)
+    merge_existing: bool = True
+
+
+class PrivateRecipeSummary(BaseModel):
+    private_recipe_id: str
+    recipe_name: str
+    cuisine_type: str | None
+    flavor_type: str | None
+    cooking_time: int | None
+    difficulty_level: str | None
+    updated_at: str
+
+
+class PrivateRecipeDetail(PrivateRecipeSummary):
+    notes: str | None
+    ingredient_list: list[RecipeIngredientSchema]
+    cooking_steps: list[RecipeStepSchema]
+
+
+class PrivateRecipeUpsertRequest(BaseModel):
+    recipe_name: str = Field(min_length=1, max_length=64)
+    cuisine_type: str | None = Field(default=None, max_length=16)
+    flavor_type: str | None = Field(default=None, max_length=16)
+    cooking_time: int | None = Field(default=None, ge=1)
+    difficulty_level: DifficultyLevel | None = None
+    notes: str | None = Field(default=None, max_length=4000)
+    ingredient_list: list[RecipeIngredientSchema] = Field(default_factory=list)
+    cooking_steps: list[RecipeStepSchema] = Field(default_factory=list)
+
+
+class PrivateRecipeCreateData(BaseModel):
+    private_recipe_id: str
+
+
+class PaginatedPrivateRecipeData(BaseModel):
+    list: list[PrivateRecipeSummary]
+    total: int
+    page: int
+    page_size: int
+    has_more: bool

@@ -9,6 +9,7 @@ from app.response import BizException, success
 from app.schemas import (
     PaginatedShoppingData,
     ShoppingAddRequest,
+    ShoppingBulkAddRequest,
     ShoppingCreateData,
     ShoppingGenerateRequest,
     ShoppingItemSchema,
@@ -69,6 +70,60 @@ def add_shopping_item(
     db.commit()
     db.refresh(item)
     return success(ShoppingCreateData(item_id=item.item_id).model_dump())
+
+
+@router.post("/bulk")
+def bulk_add_shopping_items(
+    payload: ShoppingBulkAddRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    merged: dict[tuple[str, str], float] = {}
+    for it in payload.items:
+        key = (it.name.strip(), it.unit.strip())
+        merged[key] = merged.get(key, 0.0) + float(it.quantity)
+
+    created: list[ShoppingItemSchema] = []
+    merged_into: list[ShoppingItemSchema] = []
+
+    for (name, unit), qty in merged.items():
+        if qty <= 0:
+            continue
+        existing = None
+        if payload.merge_existing:
+            existing = db.scalar(
+                select(ShoppingItem).where(
+                    ShoppingItem.user_id == current_user.user_id,
+                    ShoppingItem.ingredient_name == name,
+                    ShoppingItem.unit == unit,
+                )
+            )
+        if existing:
+            existing.quantity = round(float(existing.quantity) + float(qty), 2)
+            db.add(existing)
+            merged_into.append(to_item_schema(existing))
+            continue
+
+        new_item = ShoppingItem(
+            user_id=current_user.user_id,
+            ingredient_name=name,
+            quantity=float(qty),
+            unit=unit,
+            source_recipe_id=None,
+        )
+        db.add(new_item)
+        db.flush()
+        created.append(to_item_schema(new_item))
+
+    db.commit()
+    return success(
+        {
+            "created_count": len(created),
+            "merged_count": len(merged_into),
+            "created_items": [x.model_dump() for x in created],
+            "merged_items": [x.model_dump() for x in merged_into],
+        }
+    )
 
 
 @router.post("/generate")

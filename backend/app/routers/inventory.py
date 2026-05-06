@@ -23,6 +23,26 @@ router = APIRouter(prefix="/api/inventory", tags=["库存"])
 # Query param filter must match calc_status return values
 STATUS_FILTER_ALLOWED = frozenset({"fresh", "low", "expiring", "expired", "empty"})
 
+# 列表默认排序：有剩余库存优先；分类顺序；同分类按购买日升序（无购买日置后）；再按更新时间
+_INV_CATEGORY_ORDER = ("蔬菜", "水果", "肉类", "海鲜", "饮品", "调料", "主食", "其他")
+INV_CATEGORY_RANK = {name: i + 1 for i, name in enumerate(_INV_CATEGORY_ORDER)}
+
+
+def _inventory_list_order_by():
+    depleted = case((Inventory.quantity > 0, 0), else_=1)
+    cat_whens = tuple(
+        (Inventory.ingredient_category == cat, INV_CATEGORY_RANK[cat]) for cat in _INV_CATEGORY_ORDER
+    )
+    cat_rank = case(*cat_whens, else_=99)
+    purchase_null_last = case((Inventory.purchase_date.is_(None), 1), else_=0)
+    return (
+        depleted.asc(),
+        cat_rank.asc(),
+        purchase_null_last.asc(),
+        Inventory.purchase_date.asc(),
+        Inventory.updated_at.desc(),
+    )
+
 
 def derived_status_sql(today: date):
     """SQL expression matching calc_status() branch order (single source of truth for list filter)."""
@@ -101,7 +121,7 @@ def list_inventory(
     rows = db.scalars(
         select(Inventory)
         .where(*conditions)
-        .order_by(Inventory.updated_at.desc())
+        .order_by(*_inventory_list_order_by())
         .offset((page - 1) * page_size)
         .limit(page_size)
     ).all()

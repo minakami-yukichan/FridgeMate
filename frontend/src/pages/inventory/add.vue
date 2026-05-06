@@ -47,6 +47,18 @@
       </view>
 
       <view class="form-item">
+        <text class="label">购买日期</text>
+        <picker mode="date" :value="form.purchase_date" @change="onPurchaseDateChange">
+          <view class="picker-view">
+            <text :class="{'placeholder': !form.purchase_date}">
+              {{ form.purchase_date ? form.purchase_date : '请选择购买日期 (选填)' }}
+            </text>
+            <text class="arrow">></text>
+          </view>
+        </picker>
+      </view>
+
+      <view class="form-item">
         <text class="label">过期日期</text>
         <picker mode="date" :value="form.expiry_date" @change="onDateChange">
           <view class="picker-view">
@@ -80,7 +92,7 @@
 import { reactive, ref } from 'vue';
 import http from '../../utils/request';
 
-const categories = ['蔬菜', '肉类', '海鲜', '调料', '主食', '饮品', '其他'];
+const categories = ['蔬菜', '水果', '肉类', '海鲜', '调料', '主食', '饮品', '其他'];
 const categoryIndex = ref(-1);
 const submitting = ref(false);
 
@@ -89,6 +101,7 @@ const form = reactive({
   ingredient_category: '',
   quantity: '',
   unit: '',
+  purchase_date: '',
   expiry_date: '',
   notes: ''
 });
@@ -100,6 +113,10 @@ const onCategoryChange = (e) => {
 
 const onDateChange = (e) => {
   form.expiry_date = e.detail.value;
+};
+
+const onPurchaseDateChange = (e) => {
+  form.purchase_date = e.detail.value;
 };
 
 const handleSubmit = async () => {
@@ -114,6 +131,7 @@ const handleSubmit = async () => {
     unit: form.unit
   };
 
+  if (form.purchase_date) payload.purchase_date = form.purchase_date;
   if (form.expiry_date) payload.expiry_date = form.expiry_date;
   if (form.notes) payload.notes = form.notes;
 

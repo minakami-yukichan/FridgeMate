@@ -29,18 +29,20 @@ def overview(
         if status == "low":
             low_stock_count += 1
 
-    recommendations, _ = recommend_by_inventory(db, current_user, limit=8, only_in_stock=False)
-    expiring_recommendations = [r for r in recommendations if "临期" in r.reason][:4]
-    personalized_recommendations = [
-        r for r in recommendations if "偏好" in r.reason
-    ][:4]
-    today_recommendations = recommendations[:4]
+    recommendations, _ = recommend_by_inventory(db, current_user, limit=30, only_in_stock=False)
+    public = [r for r in recommendations if r.source != "private"]
+    private = [r for r in recommendations if r.source == "private"]
+    expiring_recommendations = [r for r in public if "临期" in r.reason][:4]
+    personalized_recommendations = [r for r in public if "偏好" in r.reason][:4]
+    today_recommendations = public[:4]
+    private_recommendations = private[:4]
     data = HomeOverviewData(
         inventory_summary={
             "total_items": total_items,
             "expiring_count": expiring_count,
             "low_stock_count": low_stock_count,
         },
+        private_recommendations=private_recommendations,
         today_recommendations=today_recommendations,
         expiring_recommendations=expiring_recommendations,
         personalized_recommendations=personalized_recommendations,

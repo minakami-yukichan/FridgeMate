@@ -21,7 +21,7 @@
             </view>
 
             <view class="content-column">
-              <view class="card" @click="goToRecipeDetail(rec.recipe_id)">
+              <view class="card" @click="goToRecipeDetail(rec)">
                 <image 
                   class="card-img" 
                   :src="rec.image_url || defaultImg" 
@@ -31,11 +31,18 @@
                   <text class="recipe-name">{{ rec.recipe_name }}</text>
                   <view class="meta">
                     <text class="level">🔥 {{ rec.difficulty_level }}</text>
-                    <text class="cooking-time">⏱ {{ rec.cooking_time }}分钟</text>
+                    <text class="cooking-time" v-if="rec.cooking_time > 0">⏱ {{ rec.cooking_time }}分钟</text>
+                    <text class="cooking-time" v-else>⏱ —</text>
                   </view>
                   <!-- Visual cooking status -->
                   <text class="status-success">已烹饪完成 ✓</text>
+                  <text class="notes" v-if="rec.cooking_notes">心得：{{ rec.cooking_notes }}</text>
                 </view>
+              </view>
+              <view class="actions">
+                <text class="action-btn" @click.stop="editNotes(rec)">
+                  {{ rec.cooking_notes ? '修改心得' : '添加心得' }}
+                </text>
               </view>
             </view>
           </view>
@@ -122,8 +129,35 @@ const loadMore = () => {
   fetchHistory(false);
 };
 
-const goToRecipeDetail = (recipeId) => {
-  uni.navigateTo({ url: `/pages/recipe/detail?id=${recipeId}` });
+const goToRecipeDetail = (rec) => {
+  if (rec.private_recipe_id) {
+    uni.navigateTo({ url: `/pages/private-recipe/detail?id=${rec.private_recipe_id}` });
+    return;
+  }
+  if (rec.recipe_id) {
+    uni.navigateTo({ url: `/pages/recipe/detail?id=${rec.recipe_id}` });
+  }
+};
+
+const editNotes = (rec) => {
+  uni.showModal({
+    title: rec.cooking_notes ? '修改做法心得' : '添加做法心得',
+    editable: true,
+    placeholderText: rec.cooking_notes || '例如：少放盐，先焯水再炒更脆…',
+    success: async (res) => {
+      if (!res.confirm) return;
+      try {
+        const content = (res.content || '').trim();
+        const saved = await http.put(`/api/history/${rec.history_id}/notes`, {
+          cooking_notes: content
+        });
+        rec.cooking_notes = saved.cooking_notes;
+        uni.showToast({ title: '已保存', icon: 'success' });
+      } catch (err) {
+        console.error('Update cooking notes failed', err);
+      }
+    }
+  });
 };
 
 // Robust formatting for ISO and other datetime strings
@@ -312,6 +346,28 @@ const goToProfile = () => {
                 color: #ff6b6b;
                 font-weight: bold;
               }
+
+              .notes {
+                margin-top: 6px;
+                font-size: 12px;
+                color: $uni-text-color-grey;
+                line-height: 1.4;
+              }
+            }
+          }
+
+          .actions {
+            padding: 0 14px 12px;
+            display: flex;
+            justify-content: flex-end;
+
+            .action-btn {
+              font-size: 12px;
+              color: $uni-color-primary;
+              background-color: #fafbfc;
+              border: 1px solid #edf2f7;
+              padding: 4px 10px;
+              border-radius: 12px;
             }
           }
         }

@@ -1,12 +1,26 @@
 <template>
   <view class="shopping-container">
     <view class="header-section">
-      <view class="quick-add">
-        <input 
-          class="add-input" 
-          type="text" 
-          v-model="newItemName" 
-          placeholder="添加购物计划, 如: 大白菜 1颗" 
+      <view class="quick-add-row">
+        <input
+          class="add-field name"
+          type="text"
+          v-model="newItemName"
+          placeholder="名称"
+          @confirm="addShoppingItem"
+        />
+        <input
+          class="add-field qty"
+          type="digit"
+          v-model="newItemQty"
+          placeholder="数量"
+          @confirm="addShoppingItem"
+        />
+        <input
+          class="add-field unit"
+          type="text"
+          v-model="newItemUnit"
+          placeholder="单位"
           @confirm="addShoppingItem"
         />
         <button class="add-btn" @click="addShoppingItem">+</button>
@@ -92,12 +106,14 @@ import http from '../../utils/request';
 
 const shoppingList = ref([]);
 const newItemName = ref('');
+const newItemQty = ref('');
+const newItemUnit = ref('');
 const page = ref(1);
 const pageSize = ref(20);
 const hasMore = ref(true);
 const loading = ref(false);
 
-const CATEGORIES = ['蔬菜', '肉类', '海鲜', '调料', '主食', '饮品', '其他'];
+const CATEGORIES = ['蔬菜', '水果', '肉类', '海鲜', '调料', '主食', '饮品', '其他'];
 const buyingItem = ref({});
 
 const fetchShopping = async (reset = false) => {
@@ -130,30 +146,18 @@ const fetchShopping = async (reset = false) => {
 };
 
 const addShoppingItem = async () => {
-  const content = newItemName.value.trim();
-  if (!content) return;
+  const name = newItemName.value.trim();
+  const qtyRaw = newItemQty.value.trim();
+  const unit = (newItemUnit.value.trim() || '份');
 
-  // Simple string parsing to match '西红柿 2个'
-  const parts = content.split(' ');
-  const name = parts[0];
-  let quantity = 1;
-  let unit = '份';
-
-  if (parts.length > 1) {
-    // Attempt parsing numeric
-    const parsedQty = parseFloat(parts[1]);
-    if (!isNaN(parsedQty)) {
-      quantity = parsedQty;
-      // Get remaining string as unit, e.g. "2g" -> "g", or next word
-      const rem = parts[1].replace(/[0-9.]/g, '');
-      if (rem) {
-        unit = rem;
-      } else if (parts.length > 2) {
-        unit = parts[2];
-      }
-    } else {
-      unit = parts[1];
-    }
+  if (!name) {
+    uni.showToast({ title: '请填写名称', icon: 'none' });
+    return;
+  }
+  const quantity = qtyRaw === '' ? 1 : parseFloat(qtyRaw);
+  if (Number.isNaN(quantity) || quantity <= 0) {
+    uni.showToast({ title: '数量需为大于 0 的数字', icon: 'none' });
+    return;
   }
 
   try {
@@ -163,6 +167,8 @@ const addShoppingItem = async () => {
       unit
     });
     newItemName.value = '';
+    newItemQty.value = '';
+    newItemUnit.value = '';
     uni.showToast({ title: '添加成功', icon: 'success' });
     fetchShopping(true);
   } catch (err) {
@@ -266,34 +272,52 @@ const goToProfile = () => {
   background-color: #ffffff;
   border-bottom: 1px solid #f0f0f0;
 
-  .quick-add {
+  .quick-add-row {
     display: flex;
-    gap: 12px;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
 
-    .add-input {
-      flex: 1;
+    .add-field {
       background-color: #f7fafc;
       border: 1px solid #edf2f7;
-      border-radius: 20px;
-      height: 44px;
-      padding: 0 16px;
-      font-size: 14px;
+      border-radius: 10px;
+      height: 40px;
+      padding: 0 10px;
+      font-size: 13px;
+      box-sizing: border-box;
+    }
+
+    .add-field.name {
+      flex: 1 1 40%;
+      min-width: 100px;
+    }
+
+    .add-field.qty {
+      width: 72px;
+      flex: 0 0 auto;
+    }
+
+    .add-field.unit {
+      width: 64px;
+      flex: 0 0 auto;
     }
 
     .add-btn {
-      width: 44px;
-      height: 44px;
-      line-height: 42px;
+      width: 40px;
+      height: 40px;
+      line-height: 38px;
       background: linear-gradient(135deg, #ff6b6b 0%, #ff8787 100%);
       color: #ffffff;
-      font-size: 24px;
+      font-size: 22px;
       font-weight: bold;
-      border-radius: 22px;
+      border-radius: 10px;
       border: none;
       box-shadow: 0 4px 10px rgba(255, 107, 107, 0.3);
       display: flex;
       justify-content: center;
       align-items: center;
+      flex: 0 0 auto;
 
       &:active {
         transform: scale(0.96);

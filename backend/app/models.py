@@ -96,8 +96,14 @@ class CookingHistory(Base):
 
     history_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_id)
     user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.user_id"), index=True)
-    recipe_id: Mapped[str] = mapped_column(String(36), ForeignKey("recipes.recipe_id"), index=True)
+    recipe_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("recipes.recipe_id"), index=True, nullable=True
+    )
+    private_recipe_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("private_recipes.private_recipe_id"), index=True, nullable=True
+    )
     feedback_score: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    cooking_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     inventory_updates_json: Mapped[list[dict]] = mapped_column(JSON, default=list)
     cooked_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
@@ -115,3 +121,43 @@ class ShoppingItem(Base):
         String(36), ForeignKey("recipes.recipe_id"), nullable=True
     )
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
+class PrivateRecipe(Base):
+    __tablename__ = "private_recipes"
+
+    private_recipe_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_id)
+    user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.user_id"), index=True)
+    recipe_name: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    cuisine_type: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    flavor_type: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    cooking_time: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    difficulty_level: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, default=datetime.utcnow, onupdate=datetime.utcnow
+    )
+
+
+class PrivateRecipeIngredient(Base):
+    __tablename__ = "private_recipe_ingredients"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    private_recipe_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("private_recipes.private_recipe_id"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(64), nullable=False)
+    quantity: Mapped[float] = mapped_column(Numeric(10, 2), nullable=False)
+    unit: Mapped[str] = mapped_column(String(16), nullable=False)
+
+
+class PrivateRecipeStep(Base):
+    __tablename__ = "private_recipe_steps"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    private_recipe_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("private_recipes.private_recipe_id"), index=True
+    )
+    step: Mapped[int] = mapped_column(Integer, nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)

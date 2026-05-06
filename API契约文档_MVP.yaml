@@ -148,7 +148,7 @@ components:
       properties:
         inventory_id: { type: string }
         ingredient_name: { type: string }
-        ingredient_category: { type: string, enum: ["蔬菜", "肉类", "海鲜", "调料", "主食", "饮品", "其他"] }
+        ingredient_category: { type: string, enum: ["蔬菜", "水果", "肉类", "海鲜", "调料", "主食", "饮品", "其他"] }
         quantity: { type: number, minimum: 0 }
         unit: { type: string, example: "个" }
         purchase_date: { type: string, format: date, nullable: true }
@@ -161,7 +161,7 @@ components:
       required: [ingredient_name, ingredient_category, quantity, unit]
       properties:
         ingredient_name: { type: string }
-        ingredient_category: { type: string, enum: ["蔬菜", "肉类", "海鲜", "调料", "主食", "饮品", "其他"] }
+        ingredient_category: { type: string, enum: ["蔬菜", "水果", "肉类", "海鲜", "调料", "主食", "饮品", "其他"] }
         quantity: { type: number, minimum: 0, exclusiveMinimum: true }
         unit: { type: string }
         purchase_date: { type: string, format: date }
@@ -315,6 +315,7 @@ components:
       properties:
         recipe_id: { type: string }
         feedback_score: { type: integer, minimum: 1, maximum: 5 }
+        cooking_notes: { type: string, nullable: true, description: "我的做法心得", maxLength: 4000 }
         adjustments:
           type: array
           description: "实际用量修正；不传则按菜谱默认用量扣减"
@@ -327,7 +328,7 @@ components:
 
     HistoryRecord:
       type: object
-      required: [history_id, recipe_id, recipe_name, image_url, cooking_time, difficulty_level, feedback_score, cooked_at]
+      required: [history_id, recipe_id, recipe_name, image_url, cooking_time, difficulty_level, cooked_at]
       properties:
         history_id: { type: string }
         recipe_id: { type: string }
@@ -336,7 +337,13 @@ components:
         cooking_time: { type: integer }
         difficulty_level: { type: string }
         feedback_score: { type: integer, nullable: true }
+        cooking_notes: { type: string, nullable: true, description: "我的做法心得" }
         cooked_at: { type: string, format: date-time }
+
+    HistoryNotesUpdateRequest:
+      type: object
+      properties:
+        cooking_notes: { type: string, nullable: true, description: "传 null 或空字符串可清空心得", maxLength: 4000 }
 
     ShoppingItem:
       type: object
@@ -601,6 +608,13 @@ components:
         - type: object
           properties:
             data: { $ref: "#/components/schemas/HistoryCreateData" }
+
+    HistoryNotesUpdateResponse:
+      allOf:
+        - $ref: "#/components/schemas/ApiResponse"
+        - type: object
+          properties:
+            data: { $ref: "#/components/schemas/HistoryRecord" }
 
     ShoppingListData:
       allOf:
@@ -919,6 +933,23 @@ paths:
             schema: { $ref: "#/components/schemas/HistoryAddRequest" }
       responses:
         "200": { description: 记录成功, content: { application/json: { schema: { $ref: "#/components/schemas/HistoryCreateResponse" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/history/{history_id}/notes:
+    put:
+      tags: [历史]
+      summary: 更新烹饪心得
+      parameters:
+        - { name: history_id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HistoryNotesUpdateRequest" }
+      responses:
+        "200": { description: 更新成功, content: { application/json: { schema: { $ref: "#/components/schemas/HistoryNotesUpdateResponse" } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }

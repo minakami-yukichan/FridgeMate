@@ -54,6 +54,54 @@
         </scroll-view>
       </view>
 
+      <!-- My Private Recipes -->
+      <view class="section" v-if="overviewData.private_recommendations?.length > 0">
+        <view class="section-header">
+          <text class="title">我的私房菜</text>
+          <text class="subtitle">优先消耗现有库存</text>
+        </view>
+        <view class="private-list">
+          <view
+            class="private-item"
+            v-for="pr in overviewData.private_recommendations"
+            :key="pr.recipe_id"
+            @click="goToRecipeDetail(pr)"
+          >
+            <view class="private-main">
+              <text class="private-name">{{ pr.recipe_name }}</text>
+              <view class="private-meta">
+                <text class="meta-tag" v-if="pr.cuisine_type">{{ pr.cuisine_type }}</text>
+                <text class="meta-tag" v-if="pr.flavor_type">{{ pr.flavor_type }}</text>
+                <text class="meta-tag">匹配度 {{ (pr.match_rate * 100).toFixed(0) }}%</text>
+              </view>
+            </view>
+            <view class="missing-box" v-if="pr.missing_ingredients?.length">
+              <text class="missing-title">缺料清单：</text>
+              <view class="missing-row">
+                <text
+                  class="missing-pill"
+                  v-for="(m, idx) in pr.missing_ingredients.slice(0, 6)"
+                  :key="idx"
+                >{{ m.name }} {{ m.quantity }}{{ m.unit }}</text>
+                <text class="missing-more" v-if="pr.missing_ingredients.length > 6">等 {{ pr.missing_ingredients.length }} 种</text>
+              </view>
+              <view class="private-cart-row">
+                <view
+                  class="btn-missing-cart"
+                  :class="{ loading: addingMissingToCart[privateCartKey(pr)] }"
+                  @click.stop="addPrivateMissingToShopping(pr)"
+                >
+                  <text>{{ addingMissingToCart[privateCartKey(pr)] ? '…' : '缺料加入清单' }}</text>
+                </view>
+              </view>
+            </view>
+            <view class="missing-box" v-else>
+              <text class="missing-ok">食材已备齐，可直接开做</text>
+            </view>
+          </view>
+        </view>
+      </view>
+
       <!-- Today's Recommendations -->
       <view class="section" v-if="overviewData.today_recommendations?.length > 0">
         <view class="section-header">
@@ -67,10 +115,11 @@
               class="waterfall-item" 
               v-for="recipe in leftColumn" 
               :key="recipe.recipe_id"
-              @click="goToRecipeDetail(recipe.recipe_id, recipe.match_rate)"
+              @click="goToRecipeDetail(recipe)"
             >
               <view class="item-img-box" :style="{ height: getItemImageHeight(recipe) }">
                 <image class="item-img" :src="recipe.image_url || defaultImg" mode="aspectFill"></image>
+                <view v-if="recipe.source === 'private'" class="private-badge">私人</view>
                 <view class="difficulty-badge" :class="getDifficultyClass(recipe.difficulty_level)">
                   {{ recipe.difficulty_level }}
                 </view>
@@ -82,7 +131,8 @@
                   <text class="tag" v-if="recipe.flavor_type">{{ recipe.flavor_type }}</text>
                 </view>
                 <view class="item-footer">
-                  <text class="time">⏱ {{ recipe.cooking_time }}分钟</text>
+                  <text class="time" v-if="recipe.cooking_time > 0">⏱ {{ recipe.cooking_time }}分钟</text>
+                  <text class="time" v-else>⏱ —</text>
                   <text class="match" v-if="recipe.match_rate !== undefined">
                     {{ (recipe.match_rate * 100).toFixed(0) }}%
                   </text>
@@ -97,10 +147,11 @@
               class="waterfall-item" 
               v-for="recipe in rightColumn" 
               :key="recipe.recipe_id"
-              @click="goToRecipeDetail(recipe.recipe_id, recipe.match_rate)"
+              @click="goToRecipeDetail(recipe)"
             >
               <view class="item-img-box" :style="{ height: getItemImageHeight(recipe) }">
                 <image class="item-img" :src="recipe.image_url || defaultImg" mode="aspectFill"></image>
+                <view v-if="recipe.source === 'private'" class="private-badge">私人</view>
                 <view class="difficulty-badge" :class="getDifficultyClass(recipe.difficulty_level)">
                   {{ recipe.difficulty_level }}
                 </view>
@@ -112,7 +163,8 @@
                   <text class="tag" v-if="recipe.flavor_type">{{ recipe.flavor_type }}</text>
                 </view>
                 <view class="item-footer">
-                  <text class="time">⏱ {{ recipe.cooking_time }}分钟</text>
+                  <text class="time" v-if="recipe.cooking_time > 0">⏱ {{ recipe.cooking_time }}分钟</text>
+                  <text class="time" v-else>⏱ —</text>
                   <text class="match" v-if="recipe.match_rate !== undefined">
                     {{ (recipe.match_rate * 100).toFixed(0) }}%
                   </text>
@@ -176,6 +228,9 @@ import RecipeCard from '../../components/RecipeCard.vue';
 const userStore = useUserStore();
 const loading = ref(true);
 const overviewData = ref(null);
+const addingMissingToCart = ref({});
+
+const privateCartKey = (pr) => pr.private_recipe_id || pr.recipe_id;
 
 const leftColumn = computed(() => {
   if (!overviewData.value || !overviewData.value.today_recommendations) return [];
@@ -245,10 +300,37 @@ const goToRecipeSearch = () => {
 
 const defaultImg = 'https://images.unsplash.com/photo-1498837167339-4705a201c107?q=80&w=500&auto=format&fit=crop';
 
-const goToRecipeDetail = (id, matchRate) => {
-  uni.navigateTo({
-    url: `/pages/recipe/detail?id=${id}&match_rate=${matchRate || 0}`
-  });
+const goToRecipeDetail = (recipe) => {
+  const matchRate = recipe.match_rate || 0;
+  const id = recipe.recipe_id;
+  const url =
+    recipe.source === 'private'
+      ? `/pages/private-recipe/detail?id=${id}&match_rate=${matchRate}`
+      : `/pages/recipe/detail?id=${id}&match_rate=${matchRate}`;
+  uni.navigateTo({ url });
+};
+
+const addPrivateMissingToShopping = async (pr) => {
+  const key = privateCartKey(pr);
+  if (!pr.missing_ingredients?.length || addingMissingToCart.value[key]) return;
+  addingMissingToCart.value = { ...addingMissingToCart.value, [key]: true };
+  try {
+    const data = await http.post('/api/shopping-list/bulk', {
+      merge_existing: true,
+      items: pr.missing_ingredients.map((m) => ({
+        name: m.name,
+        quantity: m.quantity,
+        unit: m.unit
+      }))
+    });
+    const c = data?.created_count ?? 0;
+    const m = data?.merged_count ?? 0;
+    uni.showToast({ title: `已加入清单（新建${c}，合并${m}）`, icon: 'success' });
+  } catch (e) {
+    console.error(e);
+  } finally {
+    addingMissingToCart.value = { ...addingMissingToCart.value, [key]: false };
+  }
 };
 
 const getDifficultyClass = (level) => {
@@ -414,6 +496,119 @@ const getDifficultyClass = (level) => {
     }
   }
 
+  .private-list {
+    padding: 0 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .private-item {
+    background: #fff;
+    border-radius: 14px;
+    border: 1px solid #f0f2f5;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+    padding: 14px 14px 12px;
+  }
+
+  .private-main {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .private-name {
+    font-size: 16px;
+    font-weight: 800;
+    color: #2d3748;
+  }
+
+  .private-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .meta-tag {
+    font-size: 10px;
+    color: $uni-color-primary;
+    background-color: #fff1f0;
+    padding: 2px 8px;
+    border-radius: 12px;
+  }
+
+  .missing-box {
+    margin-top: 10px;
+    background: #fafbfc;
+    border: 1px dashed #e2e8f0;
+    border-radius: 12px;
+    padding: 10px 12px;
+  }
+
+  .missing-title {
+    font-size: 11px;
+    color: #718096;
+  }
+
+  .missing-row {
+    margin-top: 6px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .missing-pill {
+    font-size: 10px;
+    color: #cf1322;
+    background: #fff1f0;
+    border: 1px solid #ffa39e;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+
+  .missing-more {
+    font-size: 10px;
+    color: #718096;
+    padding: 2px 4px;
+  }
+
+  .missing-ok {
+    font-size: 11px;
+    color: $uni-color-success;
+    font-weight: 700;
+  }
+
+  .private-cart-row {
+    margin-top: 12px;
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .btn-missing-cart {
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #ff6b6b 0%, #ff8787 100%);
+    box-shadow: 0 2px 8px rgba(255, 107, 107, 0.35);
+
+    text {
+      font-size: 12px;
+      color: #fff;
+      font-weight: bold;
+    }
+
+    &:active {
+      transform: scale(0.97);
+    }
+
+    &.loading {
+      background: #e2e8f0;
+      box-shadow: none;
+      text {
+        color: #718096;
+      }
+    }
+  }
+
   .horizontal-scroll {
     width: 100%;
     
@@ -462,6 +657,19 @@ const getDifficultyClass = (level) => {
         .item-img {
           width: 100%;
           height: 100%;
+        }
+
+        .private-badge {
+          position: absolute;
+          top: 8px;
+          left: 8px;
+          padding: 2px 8px;
+          border-radius: 12px;
+          font-size: 10px;
+          color: #fff;
+          font-weight: bold;
+          background: rgba(0, 0, 0, 0.55);
+          z-index: 2;
         }
 
         .difficulty-badge {

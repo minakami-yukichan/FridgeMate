@@ -3,7 +3,14 @@ from datetime import date
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Inventory, Recipe, RecipeIngredient, User
+from app.models import (
+    Inventory,
+    PrivateRecipe,
+    PrivateRecipeIngredient,
+    Recipe,
+    RecipeIngredient,
+    User,
+)
 from app.routers.inventory import to_item
 from app.schemas import RecommendationItem, RecipeIngredientSchema, RecipeSummary
 
@@ -26,28 +33,31 @@ def _is_expiring(inventory_rows: list[Inventory], ingredient_name: str) -> bool:
     return False
 
 
-def score_recipe(recipe: Recipe, ingredients: list[RecipeIngredient], inventory_rows: list[Inventory], user: User) -> RecommendationItem:
+def _score_ingredients(
+    ingredients: list[tuple[str, float, str]],
+    inventory_rows: list[Inventory],
+    cuisine_type: str | None,
+    user: User,
+) -> tuple[float, list[RecipeIngredientSchema], str, float]:
     inventory_map = _build_inventory_map(inventory_rows)
     total_need = 0.0
     matched = 0.0
     missing: list[RecipeIngredientSchema] = []
     used_expiring = False
 
-    for ing in ingredients:
-        need = float(ing.quantity)
-        have = inventory_map.get((ing.name, ing.unit), 0.0)
+    for name, qty, unit in ingredients:
+        need = float(qty)
+        have = inventory_map.get((name, unit), 0.0)
         total_need += need
         matched += min(need, have)
         if have < need:
-            missing.append(
-                RecipeIngredientSchema(name=ing.name, quantity=round(need - have, 2), unit=ing.unit)
-            )
-        if _is_expiring(inventory_rows, ing.name):
+            missing.append(RecipeIngredientSchema(name=name, quantity=round(need - have, 2), unit=unit))
+        if _is_expiring(inventory_rows, name):
             used_expiring = True
 
     match_rate = matched / total_need if total_need > 0 else 0.0
     expiring_boost = 1.0 if used_expiring else 0.0
-    preference_match = 1.0 if recipe.cuisine_type in (user.preferred_cuisines or []) else 0.0
+    preference_match = 1.0 if cuisine_type and cuisine_type in (user.preferred_cuisines or []) else 0.0
     score = 0.6 * match_rate + 0.25 * expiring_boost + 0.15 * preference_match
 
     reason = f"匹配率 {match_rate:.0%}"
@@ -55,6 +65,17 @@ def score_recipe(recipe: Recipe, ingredients: list[RecipeIngredient], inventory_
         reason += "，可优先消耗临期食材"
     if preference_match > 0:
         reason += "，符合你的菜系偏好"
+
+    return match_rate, missing, reason, score
+
+
+def score_public_recipe(
+    recipe: Recipe, ingredients: list[RecipeIngredient], inventory_rows: list[Inventory], user: User
+) -> RecommendationItem:
+    ing_rows = [(ing.name, float(ing.quantity), ing.unit) for ing in ingredients]
+    match_rate, missing, reason, score = _score_ingredients(
+        ing_rows, inventory_rows, recipe.cuisine_type, user
+    )
 
     summary = RecipeSummary(
         recipe_id=recipe.recipe_id,
@@ -71,8 +92,49 @@ def score_recipe(recipe: Recipe, ingredients: list[RecipeIngredient], inventory_
         match_rate=round(match_rate, 4),
         missing_ingredients=missing,
         reason=reason,
+        source="public",
+        private_recipe_id=None,
     )
     setattr(item, "_score", score)
+    return item
+
+
+def score_private_recipe(
+    recipe: PrivateRecipe,
+    ingredients: list[PrivateRecipeIngredient],
+    inventory_rows: list[Inventory],
+    user: User,
+) -> RecommendationItem:
+    ing_rows = [(ing.name, float(ing.quantity), ing.unit) for ing in ingredients]
+    match_rate, missing, reason, score = _score_ingredients(
+        ing_rows, inventory_rows, recipe.cuisine_type, user
+    )
+    reason += "，来自你的私人菜谱"
+
+    cuisine = recipe.cuisine_type or "其他"
+    flavor = recipe.flavor_type or "其他"
+    cooking_time = int(recipe.cooking_time or 0)
+    difficulty = recipe.difficulty_level or "简单"
+
+    summary = RecipeSummary(
+        recipe_id=recipe.private_recipe_id,
+        recipe_name=recipe.recipe_name,
+        cuisine_type=cuisine,
+        flavor_type=flavor,
+        image_url=None,
+        cooking_time=cooking_time,
+        difficulty_level=difficulty,
+        scene_tags=[],
+    )
+    item = RecommendationItem(
+        **summary.model_dump(),
+        match_rate=round(match_rate, 4),
+        missing_ingredients=missing,
+        reason=reason,
+        source="private",
+        private_recipe_id=recipe.private_recipe_id,
+    )
+    setattr(item, "_score", score + 0.02)
     return item
 
 
@@ -90,7 +152,19 @@ def recommend_by_inventory(
         ingredients = db.scalars(
             select(RecipeIngredient).where(RecipeIngredient.recipe_id == recipe.recipe_id)
         ).all()
-        item = score_recipe(recipe, ingredients, inventory_rows, user)
+        item = score_public_recipe(recipe, ingredients, inventory_rows, user)
+        if only_in_stock and item.missing_ingredients:
+            continue
+        ranked.append(item)
+
+    private_recipes = db.scalars(select(PrivateRecipe).where(PrivateRecipe.user_id == user.user_id)).all()
+    for pr in private_recipes:
+        ingredients = db.scalars(
+            select(PrivateRecipeIngredient).where(
+                PrivateRecipeIngredient.private_recipe_id == pr.private_recipe_id
+            )
+        ).all()
+        item = score_private_recipe(pr, ingredients, inventory_rows, user)
         if only_in_stock and item.missing_ingredients:
             continue
         ranked.append(item)

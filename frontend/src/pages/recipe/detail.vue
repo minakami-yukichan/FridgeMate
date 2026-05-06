@@ -163,17 +163,21 @@ const goBack = () => {
   uni.navigateBack();
 };
 
-/** 与后端 history/add 一致：按「食材名 + 单位」找第一条库存，且数量需 >= 菜谱用量 */
-const inventoryRowForIngredient = (ing) => {
-  return inventoryList.value.find(
+/** 与后端 history/add 一致：按「食材名 + 单位」匹配库存；同名同单位多条会合计 */
+const inventoryRowsForIngredient = (ing) => {
+  return inventoryList.value.filter(
     (item) => item.ingredient_name === ing.name && item.unit === ing.unit
   );
 };
 
+const inventoryTotalForIngredient = (ing) => {
+  const rows = inventoryRowsForIngredient(ing);
+  return rows.reduce((sum, r) => sum + Number(r.quantity || 0), 0);
+};
+
 const cookRequirementOk = (ing) => {
-  const row = inventoryRowForIngredient(ing);
-  if (!row) return false;
-  return Number(row.quantity) >= Number(ing.quantity);
+  const total = inventoryTotalForIngredient(ing);
+  return total >= Number(ing.quantity);
 };
 
 const isIngredientShort = (ing) => {
@@ -185,16 +189,17 @@ const isIngredientShort = (ing) => {
 };
 
 const ingredientShortLabel = (ing) => {
-  const row = inventoryRowForIngredient(ing);
-  if (!row) return '缺失';
+  const total = inventoryTotalForIngredient(ing);
+  if (!total) return '缺失';
   return '不足';
 };
 
 const getInventoryDisplay = (ing) => {
-  const row = inventoryRowForIngredient(ing);
-  if (row) {
-    const q = Math.round(Number(row.quantity) * 100) / 100;
-    return `${q}${row.unit}`;
+  const total = inventoryTotalForIngredient(ing);
+  const rows = inventoryRowsForIngredient(ing);
+  if (rows.length) {
+    const q = Math.round(Number(total) * 100) / 100;
+    return `${q}${ing.unit}`;
   }
   return '无（需名称与单位一致）';
 };

@@ -71,6 +71,13 @@
         </button>
       </view>
 
+      <view class="menu-card">
+        <view class="menu-item" @click="goToPrivateRecipes">
+          <text class="menu-title">我的私人菜谱</text>
+          <text class="menu-arrow">›</text>
+        </view>
+      </view>
+
       <!-- Logout action -->
       <button class="logout-btn" @click="handleLogout">
         退出登录
@@ -196,6 +203,10 @@ const goToDialogue = () => {
 const goToShopping = () => {
   uni.reLaunch({ url: '/pages/shopping/index' });
 };
+
+const goToPrivateRecipes = () => {
+  uni.navigateTo({ url: '/pages/private-recipe/list' });
+};
 </script>
 
 <style lang="scss" scoped>
@@ -310,6 +321,33 @@ const goToShopping = () => {
       transform: scale(0.98);
     }
   }
+}
+
+.menu-card {
+  background-color: #ffffff;
+  border-radius: 16px;
+  margin-bottom: 24px;
+  border: 1px solid #edf2f7;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
+  overflow: hidden;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px;
+}
+
+.menu-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #2d3748;
+}
+
+.menu-arrow {
+  font-size: 22px;
+  color: #cbd5e0;
 }
 
 .logout-btn {
