@@ -100,6 +100,7 @@
 
 <script setup>
 import { ref } from 'vue';
+import { onLoad } from '@dcloudio/uni-app';
 import http from '../../utils/request';
 
 const inputMsg = ref('');
@@ -107,13 +108,87 @@ const sessionId = ref('');
 const lastMsgId = ref('');
 const defaultImg = 'https://images.unsplash.com/photo-1498837167339-4705a201c107?q=80&w=500&auto=format&fit=crop';
 
-const messages = ref([
+const welcomeMessages = [
   {
     role: 'assistant',
-    content: '你好呀！我是您的 AI 厨房助手。告诉我你想吃什么（比如：几个人吃，想吃什么口味，或希望做菜时长限制），我会为您定制食谱！',
-    suggested_questions: ['推荐快手菜', '来点开胃菜', '适合两人的美食']
+    content: '你好！我是你的 AI 厨房助手 🤖。我可以根据你的需求推荐合适的菜谱，帮助你快速找到灵感。告诉我你想吃什么，比如烹饪时间、就餐人数、口味偏好或菜系，我都可以为你定制！',
+    suggested_questions: [
+      '推荐快手菜',
+      '适合减脂的菜',
+      '适合两人的晚餐',
+      '川菜有什么推荐',
+      '清淡的家常菜',
+      '适合宴客的大菜'
+    ]
+  },
+  {
+    role: 'assistant',
+    content: '欢迎来到 AI 美食厨房 👨‍🍳！我是你的私人菜谱顾问，无论你是想快速解决晚餐，还是计划一场大餐，我都能帮你找到完美的菜谱。今天想吃点什么呢？',
+    suggested_questions: [
+      '15分钟快手菜',
+      '低脂低卡美食',
+      '一个人吃什么好',
+      '粤菜推荐',
+      '素菜有什么推荐',
+      '家庭聚餐大菜'
+    ]
+  },
+  {
+    role: 'assistant',
+    content: '嗨！👋 我是你的美食创意助手。冰箱里有什么食材吗？告诉我，我来帮你变出美味！或者你也可以告诉我你想吃的风格、难度或场景，我都可以推荐。',
+    suggested_questions: [
+      '只用现有食材做菜',
+      '健身餐推荐',
+      '朋友聚餐吃什么',
+      '浙菜有什么推荐',
+      '开胃小菜',
+      '办公室便当食谱'
+    ]
+  },
+  {
+    role: 'assistant',
+    content: '欢迎！🍽️ 我是你的私厨 AI。每一次进厨房都是一场冒险，让我帮你选择今天的菜单吧。无论是寻求烹饪灵感，还是想尝试新的菜系，我都在这里。',
+    suggested_questions: [
+      '简单家常菜',
+      '减脂健身餐',
+      '三人晚餐搭配',
+      '上海菜推荐',
+      '辣菜有什么好吃的',
+      '宴客菜单推荐'
+    ]
+  },
+  {
+    role: 'assistant',
+    content: '你好呀！😊 我是你的美食灵感库 ✨。无论是日常家常菜，还是特殊场合的大菜，我都准备好为你推荐了。说出你的需求，我来帮你找到最合适的食谱！',
+    suggested_questions: [
+      '20分钟内能做的菜',
+      '高蛋白低脂肪',
+      '情侣约会餐',
+      '广东菜推荐',
+      '素食菜谱',
+      '大型宴会食谱'
+    ]
+  },
+  {
+    role: 'assistant',
+    content: '大家好！🎉 欢迎使用 AI 美食助手。从快手便餐到精致大菜，我掌握各种菜系和烹饪技巧。让我根据你的口味和需求，为你精心挑选今天的菜谱吧！',
+    suggested_questions: [
+      '懒人快手菜',
+      '轻断食餐单',
+      '双人约会餐',
+      '四川菜推荐',
+      '爽口凉菜',
+      '婚宴菜单建议'
+    ]
   }
-]);
+];
+
+const getRandomWelcome = () => {
+  const randomIdx = Math.floor(Math.random() * welcomeMessages.length);
+  return welcomeMessages[randomIdx];
+};
+
+const messages = ref([getRandomWelcome()]);
 
 const sendSuggested = (q) => {
   inputMsg.value = q;
@@ -318,20 +393,23 @@ const goToProfile = () => {
         .suggestions {
           display: flex;
           flex-wrap: wrap;
-          gap: 8px;
+          gap: 6px 8px;
           margin-top: 12px;
 
           .suggestion-tag {
-            font-size: 11px;
+            font-size: 12px;
             color: $uni-color-primary;
             background-color: #fff1f0;
             border: 1px solid #ffa39e;
-            padding: 4px 12px;
-            border-radius: 12px;
+            padding: 6px 14px;
+            border-radius: 14px;
             cursor: pointer;
+            transition: all 0.2s ease;
+            white-space: nowrap;
 
             &:active {
               background-color: #fff5f5;
+              transform: scale(0.98);
             }
           }
         }
