@@ -45,14 +45,24 @@
 
               <!-- Display suggested questions if any -->
               <view class="suggestions" v-if="msg.suggested_questions && msg.suggested_questions.length > 0">
-                <view 
-                  class="suggestion-tag" 
-                  v-for="(q, sIdx) in msg.suggested_questions" 
-                  :key="sIdx"
-                  @click="sendSuggested(q)"
-                >
-                  {{ q }}
-                </view>
+                <template v-for="(q, sIdx) in msg.suggested_questions">
+                  <!-- If quick replies found, show option buttons -->
+                  <view v-if="getQuickReplies(q)" class="quick-reply-group" :key="'quick-' + sIdx">
+                    <text class="quick-label">{{ q }}</text>
+                    <view class="quick-options">
+                      <view
+                        class="quick-option-btn"
+                        v-for="opt in getQuickReplies(q)"
+                        :key="opt.text"
+                        @click="sendSuggested(opt.text)"
+                      >
+                        {{ opt.display }}
+                      </view>
+                    </view>
+                  </view>
+                  <!-- Otherwise show fallback suggestion tag -->
+                  <view v-else class="suggestion-tag" :key="'tag-' + sIdx" @click="sendSuggested(q)">{{ q }}</view>
+                </template>
               </view>
             </view>
           </view>
@@ -186,6 +196,53 @@ const welcomeMessages = [
 const getRandomWelcome = () => {
   const randomIdx = Math.floor(Math.random() * welcomeMessages.length);
   return welcomeMessages[randomIdx];
+};
+
+// Quick reply mapping for suggested questions (backend API only)
+const QUICK_REPLY_MAP = {
+  '什么菜系|偏好.*菜': {
+    options: [
+      { text: '想吃川菜', display: '川菜' },
+      { text: '想吃粤菜', display: '粤菜' },
+      { text: '想吃浙菜', display: '浙菜' },
+      { text: '想吃湘菜', display: '湘菜' },
+      { text: '想吃素菜', display: '素菜' },
+      { text: '不挑菜系', display: '随意' }
+    ]
+  },
+  '几个人|人数': {
+    options: [
+      { text: '一个人吃', display: '1人' },
+      { text: '两个人吃', display: '2人' },
+      { text: '三个人吃', display: '3人' },
+      { text: '四个人以上', display: '4人+' }
+    ]
+  },
+  '多久|时间': {
+    options: [
+      { text: '希望15分钟内做好', display: '15分钟' },
+      { text: '30分钟内做好就行', display: '30分钟' },
+      { text: '1小时内做好', display: '1小时' },
+      { text: '时间无所谓', display: '无所谓' }
+    ]
+  },
+  '清淡还是偏辣|喜欢.*口味': {
+    options: [
+      { text: '喜欢清淡口味', display: '清淡' },
+      { text: '偏辣一点', display: '微辣' },
+      { text: '很辣', display: '麻辣' },
+      { text: '口味不挑', display: '不挑' }
+    ]
+  }
+};
+
+const getQuickReplies = (question) => {
+  for (const [pattern, data] of Object.entries(QUICK_REPLY_MAP)) {
+    if (new RegExp(pattern).test(question)) {
+      return data.options;
+    }
+  }
+  return null;
 };
 
 const messages = ref([getRandomWelcome()]);
@@ -410,6 +467,41 @@ const goToProfile = () => {
             &:active {
               background-color: #fff5f5;
               transform: scale(0.98);
+            }
+          }
+
+          .quick-reply-group {
+            width: 100%;
+            margin-bottom: 8px;
+
+            .quick-label {
+              font-size: 12px;
+              color: #718096;
+              display: block;
+              margin-bottom: 8px;
+              font-weight: 500;
+            }
+
+            .quick-options {
+              display: flex;
+              flex-wrap: wrap;
+              gap: 6px 8px;
+
+              .quick-option-btn {
+                font-size: 12px;
+                color: #ffffff;
+                background: linear-gradient(135deg, #ff6b6b 0%, #ff8787 100%);
+                padding: 6px 14px;
+                border-radius: 14px;
+                cursor: pointer;
+                transition: all 0.2s ease;
+                white-space: nowrap;
+
+                &:active {
+                  transform: scale(0.95);
+                  opacity: 0.8;
+                }
+              }
             }
           }
         }
