@@ -34,33 +34,46 @@
           <text>清单里空空如也，快去加点吧~</text>
         </view>
 
-        <view 
-          class="shopping-item" 
-          v-for="item in shoppingList" 
+        <view
+          class="shopping-item"
+          v-for="item in shoppingList"
           :key="item.item_id"
           :class="{ checked: item.checked }"
         >
-          <view class="item-left" @click="toggleChecked(item)">
-            <!-- Custom checkbox visual -->
-            <view class="checkbox" :class="{ active: item.checked }">
-              <text v-if="item.checked">✓</text>
+          <view class="item-top">
+            <view class="item-left" @click="toggleChecked(item)">
+              <!-- Custom checkbox visual -->
+              <view class="checkbox" :class="{ active: item.checked }">
+                <text v-if="item.checked">✓</text>
+              </view>
+              <view class="info">
+                <text class="item-name">{{ item.ingredient_name }}</text>
+                <text class="item-qty">{{ item.quantity }} {{ item.unit }}</text>
+              </view>
             </view>
-            <view class="info">
-              <text class="item-name">{{ item.ingredient_name }}</text>
-              <text class="item-qty">{{ item.quantity }} {{ item.unit }}</text>
+
+            <!-- Action buttons -->
+            <view class="item-right">
+              <view
+                class="bought-btn"
+                :class="{ loading: buyingItem[item.item_id] }"
+                @click.stop="markAsBought(item)"
+              >
+                <text class="bought-label">{{ buyingItem[item.item_id] ? '…' : '已购买' }}</text>
+              </view>
+              <text class="del-btn" @click.stop="deleteItem(item)">🗑️</text>
             </view>
           </view>
 
-          <!-- Action buttons -->
-          <view class="item-right">
-            <view
-              class="bought-btn"
-              :class="{ loading: buyingItem[item.item_id] }"
-              @click.stop="markAsBought(item)"
-            >
-              <text class="bought-label">{{ buyingItem[item.item_id] ? '…' : '已购买' }}</text>
-            </view>
-            <text class="del-btn" @click.stop="deleteItem(item)">🗑️</text>
+          <!-- Category selector -->
+          <view class="item-category-row">
+            <text class="category-label">分类:</text>
+            <picker class="category-picker" :range="CATEGORIES" @change="(e) => item.ingredient_category = CATEGORIES[e.detail.value]">
+              <view class="picker-box">
+                <text class="picker-text">{{ item.ingredient_category || '请选择' }}</text>
+                <text class="picker-arrow">▼</text>
+              </view>
+            </picker>
           </view>
         </view>
 
@@ -72,6 +85,16 @@
         </view>
       </view>
     </scroll-view>
+
+    <!-- Batch add to inventory action bar -->
+    <view class="batch-action-bar" v-if="checkedCount > 0">
+      <view class="action-info">
+        <text class="checked-count">已选 {{ checkedCount }} 项</text>
+      </view>
+      <button class="batch-btn" @click="batchAddToInventory" :loading="batchLoading">
+        {{ batchLoading ? '入库中…' : '一键入库' }}
+      </button>
+    </view>
 
     <!-- Fixed Bottom Tab Bar -->
     <view class="bottom-tab-bar">
@@ -100,7 +123,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
 import http from '../../utils/request';
 
@@ -115,6 +138,7 @@ const loading = ref(false);
 
 const CATEGORIES = ['蔬菜', '水果', '肉类', '海鲜', '调料', '主食', '饮品', '其他'];
 const buyingItem = ref({});
+const batchLoading = ref(false);
 
 const fetchShopping = async (reset = false) => {
   if (loading.value) return;
@@ -188,32 +212,30 @@ const toggleChecked = async (item) => {
   }
 };
 
-const markAsBought = (item) => {
+const markAsBought = async (item) => {
   if (buyingItem.value[item.item_id]) return;
-  uni.showActionSheet({
-    title: `请选择"${item.ingredient_name}"的食材分类`,
-    itemList: CATEGORIES,
-    success: async (res) => {
-      const selectedCategory = CATEGORIES[res.tapIndex];
-      buyingItem.value = { ...buyingItem.value, [item.item_id]: true };
-      try {
-        await http.post('/api/inventory/add', {
-          ingredient_name: item.ingredient_name,
-          ingredient_category: selectedCategory,
-          quantity: item.quantity,
-          unit: item.unit
-        });
-        await http.delete(`/api/shopping-list/${item.item_id}`);
-        shoppingList.value = shoppingList.value.filter(i => i.item_id !== item.item_id);
-        uni.showToast({ title: '已加入库存', icon: 'success' });
-      } catch (err) {
-        console.error('Mark as bought failed', err);
-      } finally {
-        buyingItem.value = { ...buyingItem.value, [item.item_id]: false };
-      }
-    },
-    fail: () => {}
-  });
+
+  if (!item.ingredient_category) {
+    uni.showToast({ title: '请先选择食材分类', icon: 'none' });
+    return;
+  }
+
+  buyingItem.value = { ...buyingItem.value, [item.item_id]: true };
+  try {
+    await http.post('/api/inventory/add', {
+      ingredient_name: item.ingredient_name,
+      ingredient_category: item.ingredient_category,
+      quantity: item.quantity,
+      unit: item.unit
+    });
+    await http.delete(`/api/shopping-list/${item.item_id}`);
+    shoppingList.value = shoppingList.value.filter(i => i.item_id !== item.item_id);
+    uni.showToast({ title: '已加入库存', icon: 'success' });
+  } catch (err) {
+    console.error('Mark as bought failed', err);
+  } finally {
+    buyingItem.value = { ...buyingItem.value, [item.item_id]: false };
+  }
 };
 
 const deleteItem = async (item) => {
@@ -236,6 +258,68 @@ const deleteItem = async (item) => {
 
 const loadMore = () => {
   fetchShopping(false);
+};
+
+const checkedCount = computed(() => {
+  return shoppingList.value.filter(item => item.checked).length;
+});
+
+const batchAddToInventory = async () => {
+  const checkedItems = shoppingList.value.filter(item => item.checked);
+  if (!checkedItems.length) {
+    uni.showToast({ title: '请先选择要入库的物品', icon: 'none' });
+    return;
+  }
+
+  // Check if all items have a category selected
+  const unselectedItems = checkedItems.filter(item => !item.ingredient_category);
+  if (unselectedItems.length > 0) {
+    uni.showToast({
+      title: `请为以下食材选择分类: ${unselectedItems.map(i => i.ingredient_name).join('、')}`,
+      icon: 'none'
+    });
+    return;
+  }
+
+  batchLoading.value = true;
+  let successCount = 0;
+  let failCount = 0;
+
+  try {
+    for (const item of checkedItems) {
+      try {
+        // Add to inventory
+        await http.post('/api/inventory/add', {
+          ingredient_name: item.ingredient_name,
+          ingredient_category: item.ingredient_category,
+          quantity: item.quantity,
+          unit: item.unit
+        });
+        // Remove from shopping list
+        await http.delete(`/api/shopping-list/${item.item_id}`);
+        successCount++;
+      } catch (err) {
+        console.error(`Failed to add ${item.ingredient_name}:`, err);
+        failCount++;
+      }
+    }
+
+    // Remove successfully added items from local list
+    shoppingList.value = shoppingList.value.filter(
+      item => !checkedItems.some(checked => checked.item_id === item.item_id)
+    );
+
+    let message = `成功入库 ${successCount} 项`;
+    if (failCount > 0) {
+      message += `，失败 ${failCount} 项`;
+    }
+    uni.showToast({ title: message, icon: successCount > 0 ? 'success' : 'none' });
+  } catch (err) {
+    console.error('Batch add to inventory failed', err);
+    uni.showToast({ title: '批量入库失败', icon: 'none' });
+  } finally {
+    batchLoading.value = false;
+  }
 };
 
 onShow(() => {
@@ -331,7 +415,7 @@ const goToProfile = () => {
   overflow: hidden;
 
   .list-wrapper {
-    padding: 16px 20px 100px;
+    padding: 16px 20px 160px;
 
     .empty-state {
       text-align: center;
@@ -346,8 +430,7 @@ const goToProfile = () => {
       padding: 14px 16px;
       margin-bottom: 12px;
       display: flex;
-      justify-content: space-between;
-      align-items: center;
+      flex-direction: column;
       box-shadow: 0 2px 8px rgba(0,0,0,0.02);
       border: 1px solid #f7fafc;
       transition: opacity 0.3s ease;
@@ -363,6 +446,13 @@ const goToProfile = () => {
         .item-qty {
           color: #cbd5e0;
         }
+      }
+
+      .item-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
       }
 
       .item-left {
@@ -447,6 +537,48 @@ const goToProfile = () => {
           cursor: pointer;
         }
       }
+
+      .item-category-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding-top: 10px;
+        border-top: 1px solid #edf2f7;
+
+        .category-label {
+          font-size: 12px;
+          color: #718096;
+          font-weight: bold;
+          min-width: 40px;
+        }
+
+        .category-picker {
+          flex: 1;
+
+          .picker-box {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background-color: #f7fafc;
+            border: 1px solid #edf2f7;
+            border-radius: 8px;
+            padding: 6px 12px;
+            height: 32px;
+
+            .picker-text {
+              font-size: 13px;
+              color: #2d3748;
+              font-weight: 500;
+            }
+
+            .picker-arrow {
+              font-size: 10px;
+              color: #a0aec0;
+              margin-left: 8px;
+            }
+          }
+        }
+      }
     }
 
     .loading-more, .no-more {
@@ -454,6 +586,50 @@ const goToProfile = () => {
       padding: 24px 0;
       font-size: 12px;
       color: $uni-text-color-grey;
+    }
+  }
+}
+
+.batch-action-bar {
+  position: fixed;
+  bottom: 64px;
+  left: 0;
+  right: 0;
+  background-color: #ffffff;
+  border-top: 1px solid #edf2f7;
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.04);
+  z-index: 99;
+
+  .action-info {
+    display: flex;
+    align-items: center;
+
+    .checked-count {
+      font-size: 14px;
+      color: #2d3748;
+      font-weight: bold;
+    }
+  }
+
+  .batch-btn {
+    height: 40px;
+    line-height: 40px;
+    background: linear-gradient(135deg, #4a90e2 0%, #357abd 100%);
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: bold;
+    border-radius: 20px;
+    border: none;
+    padding: 0 20px;
+    box-shadow: 0 4px 12px rgba(74, 144, 226, 0.3);
+    transition: transform 0.15s ease;
+
+    &:active {
+      transform: scale(0.96);
     }
   }
 }
