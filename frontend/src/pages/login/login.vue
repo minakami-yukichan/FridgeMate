@@ -43,6 +43,11 @@
         </view>
       </view>
 
+      <!-- Inline Error Message -->
+      <view class="error-msg-area" v-if="errorMsg">
+        <text class="error-text">⚠️ {{ errorMsg }}</text>
+      </view>
+
       <!-- Submit Button -->
       <view class="action-area">
         <button class="submit-btn" :loading="submitting" @click="handleSubmit">
@@ -70,6 +75,7 @@ const userStore = useUserStore();
 // UI State
 const isLoginMode = ref(true);
 const submitting = ref(false);
+const errorMsg = ref('');
 
 // Form Data
 const form = reactive({
@@ -81,6 +87,7 @@ const form = reactive({
 // Toggle mode
 const toggleMode = () => {
   isLoginMode.value = !isLoginMode.value;
+  errorMsg.value = ''; // Clear error on switch
   if (isLoginMode.value) {
     form.email = '';
   }
@@ -88,12 +95,16 @@ const toggleMode = () => {
 
 // Handle Form Submission
 const handleSubmit = async () => {
+  errorMsg.value = ''; // Reset error
+
   if (!form.username || form.username.length < 2 || form.username.length > 20) {
-    return uni.showToast({ title: '用户名长度需在2-20位', icon: 'none' });
+    errorMsg.value = '用户名长度需在2-20位';
+    return;
   }
 
   if (!form.password || form.password.length < 6 || form.password.length > 32) {
-    return uni.showToast({ title: '密码长度需在6-32位', icon: 'none' });
+    errorMsg.value = '密码长度需在6-32位';
+    return;
   }
 
   try {
@@ -118,7 +129,6 @@ const handleSubmit = async () => {
         password: form.password
       };
       
-      // Only attach email if it is a valid non-empty string
       if (form.email && form.email.trim() !== '') {
         payload.email = form.email.trim();
       }
@@ -128,10 +138,23 @@ const handleSubmit = async () => {
       uni.showToast({ title: '注册成功，请登录', icon: 'success' });
       setTimeout(() => {
         isLoginMode.value = true;
+        errorMsg.value = '';
       }, 1000);
     }
   } catch (err) {
-    console.error(err);
+    // API errors (like wrong password) will be caught here
+    let msg = err.message || (isLoginMode.value ? '登录失败' : '注册失败');
+    
+    // Technical message mapping
+    if (msg.toLowerCase().includes('unauthorized')) {
+      msg = '用户名或密码错误';
+    } else if (msg.toLowerCase().includes('already exists')) {
+      msg = '用户名已存在，请换一个吧';
+    } else if (msg.toLowerCase().includes('not found')) {
+      msg = '用户不存在，请先注册';
+    }
+    
+    errorMsg.value = msg;
   } finally {
     submitting.value = false;
   }
@@ -212,6 +235,27 @@ const handleSubmit = async () => {
     }
 
     .action-area {
+      .error-msg-area {
+        margin-bottom: 16px;
+        padding: 10px 12px;
+        background-color: #fff1f0;
+        border: 1px solid #ffa39e;
+        border-radius: $uni-border-radius-base;
+        animation: shake 0.4s ease-in-out;
+
+        .error-text {
+          font-size: 13px;
+          color: $uni-color-error;
+          display: block;
+        }
+      }
+
+      @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        25% { transform: translateX(-4px); }
+        75% { transform: translateX(4px); }
+      }
+
       .submit-btn {
         width: 100%;
         height: 50px;

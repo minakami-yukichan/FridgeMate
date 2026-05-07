@@ -24,7 +24,7 @@
               <view class="card" @click="goToRecipeDetail(rec)">
                 <image 
                   class="card-img" 
-                  :src="rec.image_url || defaultImg" 
+                  :src="getRecipeImage(rec.recipe_name, rec.image_url)" 
                   mode="aspectFill"
                 ></image>
                 <view class="card-info">
@@ -87,6 +87,7 @@
 import { ref } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
 import http from '../../utils/request';
+import { getRecipeImage } from '../../utils/recipe-images';
 
 const recordList = ref([]);
 const page = ref(1);
@@ -94,7 +95,7 @@ const pageSize = ref(20);
 const hasMore = ref(true);
 const loading = ref(false);
 
-const defaultImg = 'https://images.unsplash.com/photo-1498837167339-4705a201c107?q=80&w=500&auto=format&fit=crop';
+// const defaultImg = ... (Removed)
 
 const fetchHistory = async (reset = false) => {
   if (loading.value) return;

@@ -50,12 +50,12 @@
       </view>
 
       <!-- Expiring Rescue -->
-      <view class="section" v-if="overviewData.expiring_recommendations?.length > 0">
+      <view class="section" v-show="overviewData.expiring_recommendations?.length > 0">
         <view class="section-header">
           <text class="title">临期拯救计划</text>
           <text class="subtitle">这些食材快过期啦</text>
         </view>
-        <scroll-view class="horizontal-scroll" scroll-x="true" show-scrollbar="false">
+        <scroll-view id="scroll-expiring" class="horizontal-scroll" scroll-x="true" show-scrollbar="false" :scroll-anchoring="true">
           <view class="scroll-wrapper">
             <RecipeCard 
               v-for="recipe in overviewData.expiring_recommendations" 
@@ -130,7 +130,7 @@
               @click="goToRecipeDetail(recipe)"
             >
               <view class="item-img-box" :style="{ height: getItemImageHeight(recipe) }">
-                <image class="item-img" :src="recipe.image_url || defaultImg" mode="aspectFill"></image>
+                <image class="item-img" :src="getRecipeImage(recipe.recipe_name, recipe.image_url)" mode="aspectFill"></image>
                 <view v-if="recipe.source === 'private'" class="private-badge">私人</view>
                 <view class="difficulty-badge" :class="getDifficultyClass(recipe.difficulty_level)">
                   {{ recipe.difficulty_level }}
@@ -162,7 +162,7 @@
               @click="goToRecipeDetail(recipe)"
             >
               <view class="item-img-box" :style="{ height: getItemImageHeight(recipe) }">
-                <image class="item-img" :src="recipe.image_url || defaultImg" mode="aspectFill"></image>
+                <image class="item-img" :src="getRecipeImage(recipe.recipe_name, recipe.image_url)" mode="aspectFill"></image>
                 <view v-if="recipe.source === 'private'" class="private-badge">私人</view>
                 <view class="difficulty-badge" :class="getDifficultyClass(recipe.difficulty_level)">
                   {{ recipe.difficulty_level }}
@@ -188,11 +188,11 @@
       </view>
 
       <!-- Personalized Recommendations -->
-      <view class="section" v-if="overviewData.personalized_recommendations?.length > 0">
+      <view class="section" v-show="overviewData.personalized_recommendations?.length > 0">
         <view class="section-header">
           <text class="title">猜你喜欢</text>
         </view>
-        <scroll-view class="horizontal-scroll" scroll-x="true" show-scrollbar="false">
+        <scroll-view id="scroll-regular" class="horizontal-scroll" scroll-x="true" show-scrollbar="false" :scroll-anchoring="true">
           <view class="scroll-wrapper">
             <RecipeCard 
               v-for="recipe in overviewData.personalized_recommendations" 
@@ -231,15 +231,22 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, nextTick } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
 import http from '../../utils/request';
 import { useUserStore } from '../../store/user';
 import RecipeCard from '../../components/RecipeCard.vue';
+import { getRecipeImage } from '../../utils/recipe-images';
 
 const userStore = useUserStore();
 const loading = ref(true);
-const overviewData = ref(null);
+const overviewData = ref({
+  inventory_summary: { total_items: 0, expiring_count: 0, low_stock_count: 0 },
+  expiring_recommendations: [],
+  private_recommendations: [],
+  today_recommendations: [],
+  personalized_recommendations: []
+});
 const addingMissingToCart = ref({});
 
 const privateCartKey = (pr) => pr.private_recipe_id || pr.recipe_id;
@@ -267,12 +274,19 @@ const getItemImageHeight = (recipe) => {
 
 const fetchOverview = async () => {
   try {
-    loading.value = true;
+    // If we already have data, don't show full screen loading to avoid flicker
+    if (overviewData.value.today_recommendations.length === 0) {
+      loading.value = true;
+    }
     const res = await http.get('/api/home/overview');
-    overviewData.value = res;
+    
+    // Use nextTick to ensure UI is ready before updating data that triggers scroll logic
+    nextTick(() => {
+      overviewData.value = res;
+      loading.value = false;
+    });
   } catch (err) {
-    console.error('Failed to load home overview:', err);
-  } finally {
+    console.error('Fetch overview failed', err);
     loading.value = false;
   }
 };
@@ -314,7 +328,7 @@ const goToInStockRecipes = () => {
   uni.navigateTo({ url: '/pages/recipe/search?only_in_stock=1' });
 };
 
-const defaultImg = 'https://images.unsplash.com/photo-1498837167339-4705a201c107?q=80&w=500&auto=format&fit=crop';
+// const defaultImg = ... (Removed in favor of getRecipeImage)
 
 const goToRecipeDetail = (recipe) => {
   const matchRate = recipe.match_rate || 0;

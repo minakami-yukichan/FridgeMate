@@ -6,7 +6,7 @@
 
     <view v-else-if="recipe" class="content">
       <view class="image-wrapper">
-        <image class="main-image" :src="defaultImg" mode="aspectFill" />
+        <image class="main-image" :src="getRecipeImage(recipe.recipe_name, recipe.image_url)" mode="aspectFill" />
         <view class="private-banner">
           <text class="private-banner-text">私房菜</text>
         </view>
@@ -94,9 +94,6 @@
         </view>
 
         <view class="bottom-actions">
-          <view v-if="cookBlocked" class="cook-blocked-hint">
-            <text>将按「名称 + 单位」匹配库存并扣减；未备齐或与库存单位不一致时无法完成记录。</text>
-          </view>
           <button
             class="cook-btn"
             :class="{ 'cook-btn-disabled': cookBlocked }"
@@ -116,6 +113,7 @@
 import { ref, computed } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import http from '../../utils/request';
+import { getRecipeImage } from '../../utils/recipe-images';
 
 const id = ref('');
 const loading = ref(true);
@@ -125,7 +123,7 @@ const cooking = ref(false);
 const passedMatchRate = ref(0);
 const addingToCart = ref({});
 
-const defaultImg = 'https://images.unsplash.com/photo-1498837167339-4705a201c107?q=80&w=500&auto=format&fit=crop';
+// const defaultImg = ... (Removed)
 
 onLoad((options) => {
   id.value = options.id || '';

@@ -31,7 +31,7 @@
           <view class="grid-item" v-for="recipe in recipeList" :key="recipe.recipe_id" @click="goToDetail(recipe.recipe_id)">
             <image 
               class="item-img" 
-              :src="recipe.image_url || defaultImg" 
+              :src="getRecipeImage(recipe.recipe_name, recipe.image_url)" 
               mode="aspectFill"
             ></image>
             <view class="item-content">
@@ -60,6 +60,7 @@
 import { ref, computed } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import http from '../../utils/request';
+import { getRecipeImage } from '../../utils/recipe-images';
 
 const recipeList = ref([]);
 const keyword = ref('');
@@ -69,7 +70,7 @@ const hasMore = ref(true);
 const loading = ref(false);
 const onlyInStock = ref(false);
 
-const defaultImg = 'https://images.unsplash.com/photo-1498837167339-4705a201c107?q=80&w=500&auto=format&fit=crop';
+// const defaultImg = ... (Removed)
 
 const pageTitle = computed(() => {
   return onlyInStock.value ? '冰箱里就能做' : '菜谱搜索';

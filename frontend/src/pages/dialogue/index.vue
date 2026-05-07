@@ -2,6 +2,7 @@
   <view class="dialogue-container">
     <!-- Messages list -->
     <scroll-view 
+      id="dialogue-scroll"
       class="chat-scroll" 
       scroll-y="true" 
       :scroll-into-view="lastMsgId"
@@ -34,7 +35,7 @@
                   :key="rec.recipe_id"
                   @click="goToDetail(rec)"
                 >
-                  <image class="rec-img" :src="rec.image_url || defaultImg" mode="aspectFill"></image>
+                  <image class="rec-img" :src="getRecipeImage(rec.recipe_name, rec.image_url)" mode="aspectFill"></image>
                   <view class="rec-info">
                     <text class="rec-name">{{ rec.recipe_name }}</text>
                     <text class="rec-meta" v-if="rec.cooking_time > 0">⏱ {{ rec.cooking_time }}分钟 | 🔥 {{ rec.difficulty_level }}</text>
@@ -109,14 +110,15 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { ref, nextTick } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import http from '../../utils/request';
+import { getRecipeImage } from '../../utils/recipe-images';
 
 const inputMsg = ref('');
 const sessionId = ref('');
 const lastMsgId = ref('');
-const defaultImg = 'https://images.unsplash.com/photo-1498837167339-4705a201c107?q=80&w=500&auto=format&fit=crop';
+// const defaultImg = ... (Removed)
 
 const welcomeMessages = [
   {
@@ -283,16 +285,20 @@ const sendMessage = async () => {
     console.error('Dialogue failed', err);
     messages.value.push({
       role: 'assistant',
-      content: '对不起，小助手暂时开小差了。请稍后再试。'
+      content: `对不起，小助手暂时开小差了（${err.message || '网络连接异常'}）。请稍后再试。`
     });
     scrollToBottom();
   }
 };
 
 const scrollToBottom = () => {
-  setTimeout(() => {
-    lastMsgId.value = 'msg-' + (messages.value.length - 1);
-  }, 100);
+  nextTick(() => {
+    setTimeout(() => {
+      if (messages.value.length > 0) {
+        lastMsgId.value = 'msg-' + (messages.value.length - 1);
+      }
+    }, 150); // Increased delay slightly to ensure DOM render in H5
+  });
 };
 
 const goToDetail = (rec) => {

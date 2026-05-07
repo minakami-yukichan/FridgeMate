@@ -9,7 +9,9 @@
           type="text" 
           v-model="form.ingredient_name" 
           placeholder="例如：西红柿、鸡蛋" 
+          :class="{'input-error': fieldErrors.ingredient_name}"
         />
+        <text class="error-tip" v-if="fieldErrors.ingredient_name">{{ fieldErrors.ingredient_name }}</text>
       </view>
 
       <view class="form-item">
@@ -33,7 +35,9 @@
             type="number" 
             v-model="form.quantity" 
             placeholder="如 2" 
+            :class="{'input-error': fieldErrors.quantity}"
           />
+          <text class="error-tip" v-if="fieldErrors.quantity">{{ fieldErrors.quantity }}</text>
         </view>
         <view class="form-item half">
           <text class="label">单位 <text class="required">*</text></text>
@@ -80,6 +84,9 @@
         />
       </view>
 
+      <view class="global-error" v-if="globalError">
+        <text>⚠️ {{ globalError }}</text>
+      </view>
     </view>
 
     <button class="submit-btn" :loading="submitting" @click="handleSubmit">
@@ -95,6 +102,13 @@ import http from '../../utils/request';
 const categories = ['蔬菜', '水果', '肉类', '海鲜', '调料', '主食', '饮品', '其他'];
 const categoryIndex = ref(-1);
 const submitting = ref(false);
+const globalError = ref('');
+const fieldErrors = reactive({
+  ingredient_name: '',
+  quantity: '',
+  category: '',
+  unit: ''
+});
 
 const form = reactive({
   ingredient_name: '',
@@ -120,9 +134,29 @@ const onPurchaseDateChange = (e) => {
 };
 
 const handleSubmit = async () => {
-  if (!form.ingredient_name || !form.ingredient_category || !form.quantity || !form.unit) {
-    return uni.showToast({ title: '请填写所有必填项', icon: 'none' });
+  // Reset errors
+  globalError.value = '';
+  Object.keys(fieldErrors).forEach(k => fieldErrors[k] = '');
+
+  let hasError = false;
+  if (!form.ingredient_name) {
+    fieldErrors.ingredient_name = '请输入食材名称';
+    hasError = true;
   }
+  if (categoryIndex.value === -1) {
+    fieldErrors.category = '请选择分类';
+    hasError = true;
+  }
+  if (!form.quantity || isNaN(parseFloat(form.quantity))) {
+    fieldErrors.quantity = '请输入有效数量';
+    hasError = true;
+  }
+  if (!form.unit) {
+    fieldErrors.unit = '请输入单位';
+    hasError = true;
+  }
+
+  if (hasError) return;
 
   const payload = {
     ingredient_name: form.ingredient_name,
@@ -140,12 +174,11 @@ const handleSubmit = async () => {
     await http.post('/api/inventory/add', payload);
     uni.showToast({ title: '添加成功', icon: 'success' });
     
-    // Go back to list page after success
     setTimeout(() => {
       uni.navigateBack();
     }, 1000);
   } catch (err) {
-    console.error('Failed to add inventory', err);
+    globalError.value = err.message || '保存失败，请稍后再试';
   } finally {
     submitting.value = false;
   }
@@ -165,6 +198,16 @@ const handleSubmit = async () => {
   padding: 20px;
   box-shadow: 0 4px 12px rgba(0,0,0,0.03);
   margin-bottom: 30px;
+
+  .global-error {
+    margin-top: 10px;
+    padding: 10px;
+    background-color: #fff1f0;
+    border: 1px solid #ffa39e;
+    border-radius: 8px;
+    font-size: 13px;
+    color: $uni-color-error;
+  }
 }
 
 .form-row {
@@ -201,6 +244,24 @@ const handleSubmit = async () => {
     font-size: 15px;
     color: #333;
     box-sizing: border-box;
+
+    &.input-error {
+      border-color: $uni-color-error;
+      background-color: #fff1f0;
+    }
+  }
+
+  .error-tip {
+    font-size: 12px;
+    color: $uni-color-error;
+    margin-top: 4px;
+    display: block;
+    animation: fadeIn 0.3s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
   }
 
   .input, .picker-view {

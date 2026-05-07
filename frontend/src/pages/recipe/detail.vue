@@ -9,7 +9,7 @@
       <view class="image-wrapper">
         <image 
           class="main-image" 
-          :src="recipe.image_url || defaultImg" 
+          :src="getRecipeImage(recipe.recipe_name, recipe.image_url)" 
           mode="aspectFill"
         ></image>
         <view class="favorite-action" @click="toggleFavorite">
@@ -111,9 +111,6 @@
 
         <!-- Fixed bottom actions -->
         <view class="bottom-actions">
-          <view v-if="cookBlocked" class="cook-blocked-hint">
-            <text>后端会按「名称 + 单位」匹配库存并一次性扣减；有任一食材未备齐或与库存单位不一致时无法完成记录。</text>
-          </view>
           <button
             class="cook-btn"
             :class="{ 'cook-btn-disabled': cookBlocked }"
@@ -134,6 +131,7 @@
 import { ref, computed } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import http from '../../utils/request';
+import { getRecipeImage } from '../../utils/recipe-images';
 
 const recipeId = ref('');
 const loading = ref(true);
@@ -141,7 +139,7 @@ const recipe = ref(null);
 const inventoryList = ref([]);
 const cooking = ref(false);
 
-const defaultImg = 'https://images.unsplash.com/photo-1498837167339-4705a201c107?q=80&w=500&auto=format&fit=crop';
+// const defaultImg = ... (Removed)
 
 const passedMatchRate = ref(0);
 const addingToCart = ref({});
