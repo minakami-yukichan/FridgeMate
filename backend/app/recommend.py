@@ -1,4 +1,5 @@
 from datetime import date
+from itertools import groupby
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -147,23 +148,31 @@ def recommend_by_inventory(
     inventory_rows = db.scalars(select(Inventory).where(Inventory.user_id == user.user_id)).all()
     expiring_alerts = [to_item(row) for row in inventory_rows if to_item(row).status in ("expiring", "expired")]
     recipes = db.scalars(select(Recipe)).all()
+    public_ingredients = db.scalars(select(RecipeIngredient).order_by(RecipeIngredient.recipe_id)).all()
+    public_ingredient_map: dict[str, list[RecipeIngredient]] = {
+        recipe_id: list(group)
+        for recipe_id, group in groupby(public_ingredients, key=lambda ing: ing.recipe_id)
+    }
     ranked: list[RecommendationItem] = []
     for recipe in recipes:
-        ingredients = db.scalars(
-            select(RecipeIngredient).where(RecipeIngredient.recipe_id == recipe.recipe_id)
-        ).all()
+        ingredients = public_ingredient_map.get(recipe.recipe_id, [])
         item = score_public_recipe(recipe, ingredients, inventory_rows, user)
         if only_in_stock and item.missing_ingredients:
             continue
         ranked.append(item)
 
     private_recipes = db.scalars(select(PrivateRecipe).where(PrivateRecipe.user_id == user.user_id)).all()
+    private_ingredients = db.scalars(
+        select(PrivateRecipeIngredient)
+        .where(PrivateRecipeIngredient.private_recipe_id.in_([pr.private_recipe_id for pr in private_recipes]))
+        .order_by(PrivateRecipeIngredient.private_recipe_id)
+    ).all()
+    private_ingredient_map: dict[str, list[PrivateRecipeIngredient]] = {
+        recipe_id: list(group)
+        for recipe_id, group in groupby(private_ingredients, key=lambda ing: ing.private_recipe_id)
+    }
     for pr in private_recipes:
-        ingredients = db.scalars(
-            select(PrivateRecipeIngredient).where(
-                PrivateRecipeIngredient.private_recipe_id == pr.private_recipe_id
-            )
-        ).all()
+        ingredients = private_ingredient_map.get(pr.private_recipe_id, [])
         item = score_private_recipe(pr, ingredients, inventory_rows, user)
         if only_in_stock and item.missing_ingredients:
             continue

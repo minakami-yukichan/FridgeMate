@@ -4,7 +4,8 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.deps import get_current_user
-from app.models import Favorite, Recipe, RecipeIngredient, RecipeStep, User
+from app.models import Favorite, Inventory, Recipe, RecipeIngredient, RecipeStep, User
+from app.recommend import _build_inventory_map
 from app.response import BizException, success
 from app.schemas import (
     PaginatedRecipeData,
@@ -84,6 +85,24 @@ def get_recipe_detail(
     steps = db.scalars(
         select(RecipeStep).where(RecipeStep.recipe_id == recipe_id).order_by(RecipeStep.step.asc())
     ).all()
+    inventory_rows = db.scalars(
+        select(Inventory).where(Inventory.user_id == current_user.user_id)
+    ).all()
+    inv_map = _build_inventory_map(inventory_rows)
+
+    missing_ingredients: list[RecipeIngredientSchema] = []
+    matched = 0.0
+    total_need = 0.0
+    for ing in ingredients:
+        need = float(ing.quantity)
+        have = inv_map.get((ing.name, ing.unit), 0.0)
+        total_need += need
+        matched += min(need, have)
+        if have < need:
+            missing_ingredients.append(
+                RecipeIngredientSchema(name=ing.name, quantity=round(need - have, 2), unit=ing.unit)
+            )
+    match_rate = round((matched / total_need) if total_need > 0 else 0.0, 4)
 
     is_favorite = (
         db.scalar(
@@ -105,8 +124,8 @@ def get_recipe_detail(
         cooking_steps=[
             RecipeStepSchema(step=step.step, description=step.description) for step in steps
         ],
-        missing_ingredients=[],
-        match_rate=0.0,
+        missing_ingredients=missing_ingredients,
+        match_rate=match_rate,
         nutrition_info=recipe.nutrition_info,
         is_favorite=is_favorite,
     )
