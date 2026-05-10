@@ -129,9 +129,10 @@ import { onShow } from '@dcloudio/uni-app';
 import { useI18n } from 'vue-i18n';
 import http from '../../utils/request';
 import { useUserStore } from '../../store/user';
+import i18n from '../../i18n/index';
 
 const userStore = useUserStore();
-const { locale, t } = useI18n();
+const { t } = useI18n();
 const loading = ref(true);
 const saving = ref(false);
 
@@ -200,8 +201,11 @@ const handleLogout = () => {
 };
 
 const switchLang = (lang) => {
+  console.log('[Profile] Switching language to:', lang);
+  console.log('[Profile] Before: i18n.global.locale.value =', i18n.global.locale.value);
   userStore.setLanguage(lang);
-  locale.value = lang;
+  i18n.global.locale.value = lang;
+  console.log('[Profile] After: i18n.global.locale.value =', i18n.global.locale.value);
   uni.showToast({ title: t('profile.toastLangChanged'), icon: 'success' });
 };
 

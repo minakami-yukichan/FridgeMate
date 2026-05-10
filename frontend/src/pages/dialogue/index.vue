@@ -115,6 +115,7 @@ import { onLoad, onShow } from '@dcloudio/uni-app';
 import { useI18n } from 'vue-i18n';
 import http from '../../utils/request';
 import { getRecipeImage } from '../../utils/recipe-images';
+import i18n from '../../i18n/index';
 
 const { t } = useI18n();
 const inputMsg = ref('');
@@ -137,12 +138,25 @@ const FALLBACK_SUGGESTED_QUESTIONS = [
 
 // Build welcome messages dynamically from i18n
 const welcomeMessages = computed(() => {
-  const msgs = t('dialogue.welcomeMessages');
-  const questions = t('dialogue.suggestedQuestions');
+  const locale = i18n.global.locale.value;
+  console.log('[Dialogue] Computing welcomeMessages, current locale:', locale);
+
+  // Use getLocaleMessage API directly instead of t()
+  const localeMessages = i18n.global.getLocaleMessage(locale);
+  console.log('[Dialogue] getLocaleMessage result dialogue exists?', !!localeMessages?.dialogue);
+
+  const msgs = localeMessages?.dialogue?.welcomeMessages;
+  const questions = localeMessages?.dialogue?.suggestedQuestions;
+
+  console.log('[Dialogue] msgs from getLocaleMessage:', msgs ? 'array' : 'missing');
+  console.log('[Dialogue] questions from getLocaleMessage:', questions ? 'array' : 'missing');
 
   // Use fallback data if i18n fails
   const msgList = Array.isArray(msgs) ? msgs : FALLBACK_WELCOME_MESSAGES;
   const qList = Array.isArray(questions) ? questions : FALLBACK_SUGGESTED_QUESTIONS;
+
+  console.log('[Dialogue] Using msgList from:', Array.isArray(msgs) ? 'i18n' : 'fallback');
+  console.log('[Dialogue] msgList length:', msgList.length);
 
   if (!msgList || msgList.length === 0) {
     console.warn('No welcome messages available');
@@ -219,16 +233,25 @@ const getQuickReplies = (question) => {
 
 const getRandomWelcome = () => {
   const msgs = welcomeMessages.value;
-  if (!msgs || msgs.length === 0) return null;
+  console.log('[Dialogue] getRandomWelcome called, msgs.length:', msgs?.length);
+  if (!msgs || msgs.length === 0) {
+    console.warn('[Dialogue] getRandomWelcome: no messages available');
+    return null;
+  }
   const randomIdx = Math.floor(Math.random() * msgs.length);
+  console.log('[Dialogue] getRandomWelcome selected index:', randomIdx);
   return msgs[randomIdx];
 };
 
 // Initialize welcome message when welcomeMessages are ready
 const initializeWelcome = () => {
+  console.log('[Dialogue] initializeWelcome called');
   const welcome = getRandomWelcome();
   if (welcome) {
+    console.log('[Dialogue] Setting initial welcome message');
     messages.value = [welcome];
+  } else {
+    console.warn('[Dialogue] initializeWelcome: could not get welcome message');
   }
 };
 
@@ -236,20 +259,51 @@ const initializeWelcome = () => {
 watch(
   () => welcomeMessages.value,
   (newVal) => {
+    console.log('[Dialogue] WELCOME_MESSAGES WATCH triggered');
+    console.log('[Dialogue] newVal length:', newVal?.length);
+    console.log('[Dialogue] messages.value.length:', messages.value.length);
     if (newVal && newVal.length > 0 && messages.value.length === 0) {
+      console.log('[Dialogue] Conditions met, calling initializeWelcome');
       initializeWelcome();
+    } else {
+      console.log('[Dialogue] Conditions not met for initializeWelcome');
     }
   },
   { immediate: true }
 );
 
+// Watch for language changes and update welcome message
+watch(
+  () => i18n.global.locale.value,
+  (newLocale, oldLocale) => {
+    console.log('[Dialogue] LOCALE WATCH TRIGGERED!');
+    console.log('[Dialogue] Locale changed from', oldLocale, 'to', newLocale);
+    console.log('[Dialogue] Current messages.value.length:', messages.value.length);
+    console.log('[Dialogue] Current messages:', messages.value);
+    console.log('[Dialogue] Current welcomeMessages.value:', welcomeMessages.value);
+
+    // Clear and reinitialize welcome message when language changes
+    const welcome = getRandomWelcome();
+    console.log('[Dialogue] getRandomWelcome returned:', welcome);
+    if (welcome) {
+      messages.value = [welcome];
+      console.log('[Dialogue] Welcome message updated to:', welcome.content.substring(0, 50) + '...');
+    } else {
+      console.warn('[Dialogue] getRandomWelcome returned null/undefined');
+    }
+  }
+);
+
 onLoad(() => {
+  console.log('[Dialogue] onLoad triggered');
   uni.setNavigationBarTitle({ title: t('nav.dialogue') });
 });
 
 onShow(() => {
+  console.log('[Dialogue] onShow triggered, messages.value.length:', messages.value.length);
   // Re-initialize if messages empty (language switched)
   if (messages.value.length === 0) {
+    console.log('[Dialogue] Messages empty, calling initializeWelcome');
     initializeWelcome();
   }
 });
