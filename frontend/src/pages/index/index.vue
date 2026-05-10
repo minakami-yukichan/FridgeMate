@@ -1,15 +1,15 @@
 <template>
   <view class="home-container">
     <view v-if="loading" class="loading-state">
-      <text>正在加载为您准备的美味...</text>
+      <text>{{ $t('index.loadingTitle') }}</text>
     </view>
-    
+
     <view v-else-if="overviewData" class="content-area">
       <!-- Welcome Header -->
       <view class="welcome-header">
         <view class="welcome-left">
           <text class="greeting">Hi, {{ userStore.username }}</text>
-          <text class="sub-greeting">今天想吃点什么呢？</text>
+          <text class="sub-greeting">{{ $t('index.welcomeText') }}</text>
         </view>
       </view>
 
@@ -19,31 +19,43 @@
         <view class="dashboard-content">
           <view class="stat-item">
             <text class="num">{{ overviewData.inventory_summary.total_items }}</text>
-            <text class="label">全部食材</text>
+            <text class="label">{{ $t('index.dashboardAllIngredients') }}</text>
           </view>
           <view class="stat-divider"></view>
           <view class="stat-item">
             <text class="num highlight-warning">{{ overviewData.inventory_summary.low_stock_count }}</text>
-            <text class="label">库存紧张</text>
+            <text class="label">{{ $t('index.dashboardLowStock') }}</text>
           </view>
           <view class="stat-divider"></view>
           <view class="stat-item">
             <text class="num highlight-error">{{ overviewData.inventory_summary.expiring_count }}</text>
-            <text class="label">快过期</text>
+            <text class="label">{{ $t('index.dashboardExpiring') }}</text>
           </view>
         </view>
         <view class="dashboard-footer">
-          <text>管理我的冰箱 →</text>
+          <text>{{ $t('index.dashboardFooter') }}</text>
         </view>
       </view>
 
-      <!-- Expiring Rescue -->
-      <view class="section" v-if="overviewData.expiring_recommendations?.length > 0">
-        <view class="section-header">
-          <text class="title">临期拯救计划</text>
-          <text class="subtitle">这些食材快过期啦</text>
+      <!-- Quick shortcut: In-stock recipes -->
+      <view class="quick-shortcut-card" @click="goToInStockRecipes">
+        <view class="shortcut-content">
+          <text class="shortcut-icon">🧊</text>
+          <view class="shortcut-text">
+            <text class="shortcut-title">{{ $t('index.inStockTitle') }}</text>
+            <text class="shortcut-desc">{{ $t('index.inStockDesc') }}</text>
+          </view>
         </view>
-        <scroll-view class="horizontal-scroll" scroll-x="true" show-scrollbar="false">
+        <text class="shortcut-arrow">→</text>
+      </view>
+
+      <!-- Expiring Rescue -->
+      <view class="section" v-show="overviewData.expiring_recommendations?.length > 0">
+        <view class="section-header">
+          <text class="title">{{ $t('index.expiringTitle') }}</text>
+          <text class="subtitle">{{ $t('index.expiringSubtitle') }}</text>
+        </view>
+        <scroll-view id="scroll-expiring" class="horizontal-scroll" scroll-x="true" show-scrollbar="false" :scroll-anchoring="true">
           <view class="scroll-wrapper">
             <RecipeCard 
               v-for="recipe in overviewData.expiring_recommendations" 
@@ -57,8 +69,8 @@
       <!-- My Private Recipes -->
       <view class="section" v-if="overviewData.private_recommendations?.length > 0">
         <view class="section-header">
-          <text class="title">我的私房菜</text>
-          <text class="subtitle">优先消耗现有库存</text>
+          <text class="title">{{ $t('index.privateRecipesTitle') }}</text>
+          <text class="subtitle">{{ $t('index.privateRecipesSubtitle') }}</text>
         </view>
         <view class="private-list">
           <view
@@ -72,18 +84,18 @@
               <view class="private-meta">
                 <text class="meta-tag" v-if="pr.cuisine_type">{{ pr.cuisine_type }}</text>
                 <text class="meta-tag" v-if="pr.flavor_type">{{ pr.flavor_type }}</text>
-                <text class="meta-tag">匹配度 {{ (pr.match_rate * 100).toFixed(0) }}%</text>
+                <text class="meta-tag">{{ $t('index.matchRateLabel') }} {{ (pr.match_rate * 100).toFixed(0) }}%</text>
               </view>
             </view>
             <view class="missing-box" v-if="pr.missing_ingredients?.length">
-              <text class="missing-title">缺料清单：</text>
+              <text class="missing-title">{{ $t('index.missingIngredientsLabel') }}</text>
               <view class="missing-row">
                 <text
                   class="missing-pill"
                   v-for="(m, idx) in pr.missing_ingredients.slice(0, 6)"
                   :key="idx"
                 >{{ m.name }} {{ m.quantity }}{{ m.unit }}</text>
-                <text class="missing-more" v-if="pr.missing_ingredients.length > 6">等 {{ pr.missing_ingredients.length }} 种</text>
+                <text class="missing-more" v-if="pr.missing_ingredients.length > 6">{{ $t('index.missingMoreLabel') }} {{ pr.missing_ingredients.length }} {{ $t('index.missingMoreUnit') }}</text>
               </view>
               <view class="private-cart-row">
                 <view
@@ -91,12 +103,12 @@
                   :class="{ loading: addingMissingToCart[privateCartKey(pr)] }"
                   @click.stop="addPrivateMissingToShopping(pr)"
                 >
-                  <text>{{ addingMissingToCart[privateCartKey(pr)] ? '…' : '缺料加入清单' }}</text>
+                  <text>{{ addingMissingToCart[privateCartKey(pr)] ? '…' : $t('index.btnAddMissingToCart') }}</text>
                 </view>
               </view>
             </view>
             <view class="missing-box" v-else>
-              <text class="missing-ok">食材已备齐，可直接开做</text>
+              <text class="missing-ok">{{ $t('index.ingredientsPrepared') }}</text>
             </view>
           </view>
         </view>
@@ -105,8 +117,8 @@
       <!-- Today's Recommendations -->
       <view class="section" v-if="overviewData.today_recommendations?.length > 0">
         <view class="section-header">
-          <text class="title">今日推荐</text>
-          <text class="more" @click="goToRecipeSearch">查看更多</text>
+          <text class="title">{{ $t('index.todayRecommendTitle') }}</text>
+          <text class="more" @click="goToRecipeSearch">{{ $t('index.btnViewMore') }}</text>
         </view>
         <view class="waterfall-grid">
           <!-- Left Column -->
@@ -118,7 +130,7 @@
               @click="goToRecipeDetail(recipe)"
             >
               <view class="item-img-box" :style="{ height: getItemImageHeight(recipe) }">
-                <image class="item-img" :src="recipe.image_url || defaultImg" mode="aspectFill"></image>
+                <image class="item-img" :src="getRecipeImage(recipe.recipe_name, recipe.image_url)" mode="aspectFill"></image>
                 <view v-if="recipe.source === 'private'" class="private-badge">私人</view>
                 <view class="difficulty-badge" :class="getDifficultyClass(recipe.difficulty_level)">
                   {{ recipe.difficulty_level }}
@@ -131,7 +143,7 @@
                   <text class="tag" v-if="recipe.flavor_type">{{ recipe.flavor_type }}</text>
                 </view>
                 <view class="item-footer">
-                  <text class="time" v-if="recipe.cooking_time > 0">⏱ {{ recipe.cooking_time }}分钟</text>
+                  <text class="time" v-if="recipe.cooking_time > 0">⏱ {{ recipe.cooking_time }}{{ $t('history.minutesUnit') }}</text>
                   <text class="time" v-else>⏱ —</text>
                   <text class="match" v-if="recipe.match_rate !== undefined">
                     {{ (recipe.match_rate * 100).toFixed(0) }}%
@@ -150,7 +162,7 @@
               @click="goToRecipeDetail(recipe)"
             >
               <view class="item-img-box" :style="{ height: getItemImageHeight(recipe) }">
-                <image class="item-img" :src="recipe.image_url || defaultImg" mode="aspectFill"></image>
+                <image class="item-img" :src="getRecipeImage(recipe.recipe_name, recipe.image_url)" mode="aspectFill"></image>
                 <view v-if="recipe.source === 'private'" class="private-badge">私人</view>
                 <view class="difficulty-badge" :class="getDifficultyClass(recipe.difficulty_level)">
                   {{ recipe.difficulty_level }}
@@ -163,7 +175,7 @@
                   <text class="tag" v-if="recipe.flavor_type">{{ recipe.flavor_type }}</text>
                 </view>
                 <view class="item-footer">
-                  <text class="time" v-if="recipe.cooking_time > 0">⏱ {{ recipe.cooking_time }}分钟</text>
+                  <text class="time" v-if="recipe.cooking_time > 0">⏱ {{ recipe.cooking_time }}{{ $t('history.minutesUnit') }}</text>
                   <text class="time" v-else>⏱ —</text>
                   <text class="match" v-if="recipe.match_rate !== undefined">
                     {{ (recipe.match_rate * 100).toFixed(0) }}%
@@ -176,11 +188,11 @@
       </view>
 
       <!-- Personalized Recommendations -->
-      <view class="section" v-if="overviewData.personalized_recommendations?.length > 0">
+      <view class="section" v-show="overviewData.personalized_recommendations?.length > 0">
         <view class="section-header">
-          <text class="title">猜你喜欢</text>
+          <text class="title">{{ $t('index.guessYourLikeTitle') }}</text>
         </view>
-        <scroll-view class="horizontal-scroll" scroll-x="true" show-scrollbar="false">
+        <scroll-view id="scroll-regular" class="horizontal-scroll" scroll-x="true" show-scrollbar="false" :scroll-anchoring="true">
           <view class="scroll-wrapper">
             <RecipeCard 
               v-for="recipe in overviewData.personalized_recommendations" 
@@ -196,38 +208,47 @@
     <view class="bottom-tab-bar">
       <view class="tab-item active">
         <text class="icon">🏠</text>
-        <text class="label">首页</text>
+        <text class="label">{{ $t('common.tab.home') }}</text>
       </view>
       <view class="tab-item" @click="goToHistory">
         <text class="icon">🕒</text>
-        <text class="label">历史</text>
+        <text class="label">{{ $t('common.tab.history') }}</text>
       </view>
       <view class="tab-item tab-item-assistant" @click="goToDialogue">
         <text class="icon">🤖</text>
-        <text class="label">助手</text>
+        <text class="label">{{ $t('common.tab.assistant') }}</text>
       </view>
       <view class="tab-item" @click="goToShopping">
         <text class="icon">🛒</text>
-        <text class="label">清单</text>
+        <text class="label">{{ $t('common.tab.shopping') }}</text>
       </view>
       <view class="tab-item" @click="goToProfile">
         <text class="icon">👨‍🍳</text>
-        <text class="label">个人</text>
+        <text class="label">{{ $t('common.tab.profile') }}</text>
       </view>
     </view>
   </view>
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, nextTick } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
+import { useI18n } from 'vue-i18n';
 import http from '../../utils/request';
 import { useUserStore } from '../../store/user';
 import RecipeCard from '../../components/RecipeCard.vue';
+import { getRecipeImage } from '../../utils/recipe-images';
 
 const userStore = useUserStore();
+const { t } = useI18n();
 const loading = ref(true);
-const overviewData = ref(null);
+const overviewData = ref({
+  inventory_summary: { total_items: 0, expiring_count: 0, low_stock_count: 0 },
+  expiring_recommendations: [],
+  private_recommendations: [],
+  today_recommendations: [],
+  personalized_recommendations: []
+});
 const addingMissingToCart = ref({});
 
 const privateCartKey = (pr) => pr.private_recipe_id || pr.recipe_id;
@@ -255,17 +276,25 @@ const getItemImageHeight = (recipe) => {
 
 const fetchOverview = async () => {
   try {
-    loading.value = true;
+    // If we already have data, don't show full screen loading to avoid flicker
+    if (overviewData.value.today_recommendations.length === 0) {
+      loading.value = true;
+    }
     const res = await http.get('/api/home/overview');
-    overviewData.value = res;
+    
+    // Use nextTick to ensure UI is ready before updating data that triggers scroll logic
+    nextTick(() => {
+      overviewData.value = res;
+      loading.value = false;
+    });
   } catch (err) {
-    console.error('Failed to load home overview:', err);
-  } finally {
+    console.error('Fetch overview failed', err);
     loading.value = false;
   }
 };
 
 onShow(() => {
+  uni.setNavigationBarTitle({ title: t('nav.home') });
   // Check if token exists, otherwise redirect to login
   if (!userStore.token) {
     uni.reLaunch({ url: '/pages/login/login' });
@@ -275,30 +304,34 @@ onShow(() => {
 });
 
 const goToInventory = () => {
-  uni.reLaunch({ url: '/pages/inventory/list' });
+  uni.navigateTo({ url: '/pages/inventory/list' });
 };
 
 const goToHistory = () => {
-  uni.reLaunch({ url: '/pages/history/index' });
+  uni.navigateTo({ url: '/pages/history/index' });
 };
 
 const goToDialogue = () => {
-  uni.reLaunch({ url: '/pages/dialogue/index' });
+  uni.navigateTo({ url: '/pages/dialogue/index' });
 };
 
 const goToShopping = () => {
-  uni.reLaunch({ url: '/pages/shopping/index' });
+  uni.navigateTo({ url: '/pages/shopping/index' });
 };
 
 const goToProfile = () => {
-  uni.reLaunch({ url: '/pages/profile/profile' });
+  uni.navigateTo({ url: '/pages/profile/profile' });
 };
 
 const goToRecipeSearch = () => {
   uni.navigateTo({ url: '/pages/recipe/search' });
 };
 
-const defaultImg = 'https://images.unsplash.com/photo-1498837167339-4705a201c107?q=80&w=500&auto=format&fit=crop';
+const goToInStockRecipes = () => {
+  uni.navigateTo({ url: '/pages/recipe/search?only_in_stock=1' });
+};
+
+// const defaultImg = ... (Removed in favor of getRecipeImage)
 
 const goToRecipeDetail = (recipe) => {
   const matchRate = recipe.match_rate || 0;
@@ -325,7 +358,7 @@ const addPrivateMissingToShopping = async (pr) => {
     });
     const c = data?.created_count ?? 0;
     const m = data?.merged_count ?? 0;
-    uni.showToast({ title: `已加入清单（新建${c}，合并${m}）`, icon: 'success' });
+    uni.showToast({ title: t('index.toastAddedToCart', { created: c, merged: m }), icon: 'success' });
   } catch (e) {
     console.error(e);
   } finally {
@@ -464,6 +497,56 @@ const getDifficultyClass = (level) => {
     padding: 10px 0;
     font-size: 12px;
     color: $uni-color-primary;
+    font-weight: bold;
+  }
+}
+
+.quick-shortcut-card {
+  margin: 12px 6px;
+  padding: 16px 16px;
+  background: linear-gradient(135deg, #4a90e2 0%, #357abd 100%);
+  border-radius: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 6px 16px rgba(74, 144, 226, 0.25);
+  transition: transform 0.2s ease-in-out;
+
+  &:active {
+    transform: scale(0.98);
+  }
+
+  .shortcut-content {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1;
+
+    .shortcut-icon {
+      font-size: 28px;
+    }
+
+    .shortcut-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+
+      .shortcut-title {
+        font-size: 15px;
+        font-weight: bold;
+        color: #fff;
+      }
+
+      .shortcut-desc {
+        font-size: 12px;
+        color: rgba(255, 255, 255, 0.9);
+      }
+    }
+  }
+
+  .shortcut-arrow {
+    font-size: 18px;
+    color: #fff;
     font-weight: bold;
   }
 }

@@ -1,14 +1,14 @@
 <template>
   <view class="recipe-detail-container">
     <view v-if="loading" class="loading-state">
-      <text>加载中...</text>
+      <text>{{ $t('common.loading') }}</text>
     </view>
 
     <view v-else-if="recipe" class="content">
       <view class="image-wrapper">
-        <image class="main-image" :src="defaultImg" mode="aspectFill" />
+        <image class="main-image" :src="getRecipeImage(recipe.recipe_name, recipe.image_url)" mode="aspectFill" />
         <view class="private-banner">
-          <text class="private-banner-text">私房菜</text>
+          <text class="private-banner-text">{{ $t('privateRecipe.detail.privateBanner') }}</text>
         </view>
       </view>
 
@@ -17,32 +17,32 @@
           <text class="recipe-title">{{ recipe.recipe_name }}</text>
           <view class="match-badge" v-if="passedMatchRate > 0">
             <text class="num">{{ (passedMatchRate * 100).toFixed(0) }}%</text>
-            <text class="lbl">食材匹配</text>
+            <text class="lbl">{{ $t('privateRecipe.detail.matchLabel') }}</text>
           </view>
         </view>
 
         <view class="meta-row">
-          <text class="meta-tag" v-if="recipe.cooking_time">⏱ {{ recipe.cooking_time }}分钟</text>
+          <text class="meta-tag" v-if="recipe.cooking_time">⏱ {{ recipe.cooking_time }}{{ $t('privateRecipe.detail.minUnit') }}</text>
           <text class="meta-tag" v-else>⏱ —</text>
-          <text class="meta-tag">🔥 {{ recipe.difficulty_level || '简单' }}</text>
+          <text class="meta-tag">🔥 {{ recipe.difficulty_level || t('privateRecipe.detail.levelDefaultEasy') }}</text>
           <text class="meta-tag" v-if="recipe.cuisine_type">🍜 {{ recipe.cuisine_type }}</text>
           <text class="meta-tag" v-if="recipe.flavor_type">👅 {{ recipe.flavor_type }}</text>
         </view>
 
         <view class="toolbar-row">
-          <text class="tool-link" @click="goEdit">编辑</text>
-          <text class="tool-link danger" @click="remove">删除</text>
+          <text class="tool-link" @click="goEdit">{{ $t('privateRecipe.detail.btnEdit') }}</text>
+          <text class="tool-link danger" @click="remove">{{ $t('privateRecipe.detail.btnDelete') }}</text>
         </view>
 
         <view v-if="recipe.notes" class="notes-box">
-          <text class="notes-label">备注 / 私房秘诀</text>
+          <text class="notes-label">{{ $t('privateRecipe.detail.notesLabel') }}</text>
           <text class="notes-body">{{ recipe.notes }}</text>
         </view>
 
         <view class="section">
           <view class="section-header">
-            <text class="title">所需食材</text>
-            <text class="sub">{{ (recipe.ingredient_list || []).length }}种材料</text>
+            <text class="title">{{ $t('privateRecipe.detail.ingredientsTitle') }}</text>
+            <text class="sub">{{ $t('privateRecipe.detail.ingredientsCount', { count: (recipe.ingredient_list || []).length }) }}</text>
           </view>
           <view class="ingredient-list" v-if="recipe.ingredient_list?.length">
             <view
@@ -56,7 +56,7 @@
                 <view class="name-box">
                   <text class="name">{{ ing.name }}</text>
                   <text class="inventory-indicator" :class="{ have: !isIngredientShort(ing) }">
-                    当前库存: {{ getInventoryDisplay(ing) }}
+                    {{ $t('privateRecipe.detail.currentInventory', { inventory: getInventoryDisplay(ing) }) }}
                   </text>
                 </view>
               </view>
@@ -68,17 +68,17 @@
                   :class="{ loading: addingToCart[idx] }"
                   @click.stop="addToShoppingList(ing, idx)"
                 >
-                  <text class="add-to-cart-text">{{ addingToCart[idx] ? '…' : '添加到购物清单' }}</text>
+                  <text class="add-to-cart-text">{{ addingToCart[idx] ? '…' : $t('privateRecipe.detail.btnAddToShoppingList') }}</text>
                 </view>
               </view>
             </view>
           </view>
-          <view v-else class="empty-ingredients">未填写食材</view>
+          <view v-else class="empty-ingredients">{{ $t('privateRecipe.detail.emptyIngredients') }}</view>
         </view>
 
         <view class="section">
           <view class="section-header">
-            <text class="title">烹饪步骤</text>
+            <text class="title">{{ $t('privateRecipe.detail.stepsTitle') }}</text>
           </view>
           <view v-if="recipe.cooking_steps?.length" class="step-list">
             <view class="step-item" v-for="step in recipe.cooking_steps" :key="step.step">
@@ -90,13 +90,10 @@
               </view>
             </view>
           </view>
-          <view v-else class="empty-ingredients">未填写步骤</view>
+          <view v-else class="empty-ingredients">{{ $t('privateRecipe.detail.emptySteps') }}</view>
         </view>
 
         <view class="bottom-actions">
-          <view v-if="cookBlocked" class="cook-blocked-hint">
-            <text>将按「名称 + 单位」匹配库存并扣减；未备齐或与库存单位不一致时无法完成记录。</text>
-          </view>
           <button
             class="cook-btn"
             :class="{ 'cook-btn-disabled': cookBlocked }"
@@ -104,7 +101,7 @@
             :loading="cooking"
             @click="handleCookDone"
           >
-            {{ cookBlocked ? '请先备齐食材' : '我做完了 (自动扣除库存)' }}
+            {{ cookBlocked ? $t('privateRecipe.detail.btnNotReady') : $t('privateRecipe.detail.btnCookDone') }}
           </button>
         </view>
       </view>
@@ -114,8 +111,12 @@
 
 <script setup>
 import { ref, computed } from 'vue';
-import { onLoad } from '@dcloudio/uni-app';
+import { onLoad, onShow } from '@dcloudio/uni-app';
+import { useI18n } from 'vue-i18n';
 import http from '../../utils/request';
+import { getRecipeImage } from '../../utils/recipe-images';
+
+const { t } = useI18n();
 
 const id = ref('');
 const loading = ref(true);
@@ -125,7 +126,7 @@ const cooking = ref(false);
 const passedMatchRate = ref(0);
 const addingToCart = ref({});
 
-const defaultImg = 'https://images.unsplash.com/photo-1498837167339-4705a201c107?q=80&w=500&auto=format&fit=crop';
+// const defaultImg = ... (Removed)
 
 onLoad((options) => {
   id.value = options.id || '';
@@ -181,8 +182,8 @@ const isIngredientShort = (ing) => {
 
 const ingredientShortLabel = (ing) => {
   const total = inventoryTotalForIngredient(ing);
-  if (!total) return '缺失';
-  return '不足';
+  if (!total) return t('privateRecipe.detail.statusMissing');
+  return t('privateRecipe.detail.statusShort');
 };
 
 const getInventoryDisplay = (ing) => {
@@ -192,7 +193,7 @@ const getInventoryDisplay = (ing) => {
     const q = Math.round(Number(total) * 100) / 100;
     return `${q}${ing.unit}`;
   }
-  return '无（需名称与单位一致）';
+  return t('privateRecipe.detail.noInventory');
 };
 
 const cookBlocked = computed(() => {
@@ -203,14 +204,14 @@ const cookBlocked = computed(() => {
 const handleCookDone = async () => {
   if (cookBlocked.value) {
     uni.showToast({
-      title: '请先备齐所有食材，名称与单位需与冰箱库存一致',
+      title: t('privateRecipe.detail.errorNotReady'),
       icon: 'none'
     });
     return;
   }
   uni.showModal({
-    title: '美味出炉',
-    content: '标记为已烹饪？将按私房菜食材自动扣除库存。',
+    title: t('privateRecipe.detail.modalCookTitle'),
+    content: t('privateRecipe.detail.modalCookContent'),
     success: async (modalRes) => {
       if (!modalRes.confirm) return;
       try {
@@ -218,9 +219,9 @@ const handleCookDone = async () => {
         await http.post('/api/history/add', {
           private_recipe_id: id.value
         });
-        uni.showToast({ title: '做菜记录已保存', icon: 'success' });
+        uni.showToast({ title: t('privateRecipe.detail.toastCookSaved'), icon: 'success' });
         setTimeout(() => {
-          uni.reLaunch({ url: '/pages/history/index' });
+          uni.navigateTo({ url: '/pages/history/index' });
         }, 1000);
       } catch (err) {
         console.error('Cook done failed', err);
@@ -240,7 +241,7 @@ const addToShoppingList = async (ing, idx) => {
       quantity: ing.quantity,
       unit: ing.unit
     });
-    uni.showToast({ title: '已加入购物单', icon: 'success' });
+    uni.showToast({ title: t('privateRecipe.detail.toastAddedToShoppingList'), icon: 'success' });
   } catch (err) {
     console.error('Add to shopping list failed', err);
   } finally {
@@ -254,13 +255,13 @@ const goEdit = () => {
 
 const remove = () => {
   uni.showModal({
-    title: '删除私房菜',
-    content: '确定删除这条记录吗？',
+    title: t('privateRecipe.detail.modalDeleteTitle'),
+    content: t('privateRecipe.detail.modalDeleteContent'),
     success: async (res) => {
       if (!res.confirm) return;
       try {
         await http.delete(`/api/private-recipe/${id.value}`);
-        uni.showToast({ title: '已删除', icon: 'success' });
+        uni.showToast({ title: t('privateRecipe.detail.toastDeleteSuccess'), icon: 'success' });
         setTimeout(() => uni.navigateBack(), 500);
       } catch (e) {
         console.error(e);
@@ -268,6 +269,10 @@ const remove = () => {
     }
   });
 };
+
+onShow(() => {
+  uni.setNavigationBarTitle({ title: t('nav.privateRecipeDetail') });
+});
 </script>
 
 <style lang="scss" scoped>

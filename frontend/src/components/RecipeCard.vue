@@ -4,7 +4,7 @@
       <!-- Fallback image logic if image_url is empty -->
       <image 
         class="recipe-img" 
-        :src="recipe.image_url || defaultImg" 
+        :src="recipeImg" 
         mode="aspectFill"
       ></image>
       <view v-if="recipe.source === 'private'" class="private-badge">私人</view>
@@ -34,6 +34,7 @@
 
 <script setup>
 import { computed } from 'vue';
+import { getRecipeImage } from '../utils/recipe-images';
 
 const props = defineProps({
   recipe: {
@@ -42,8 +43,9 @@ const props = defineProps({
   }
 });
 
-// A dummy default image for aesthetic purposes if backend returns null
-const defaultImg = 'https://images.unsplash.com/photo-1498837167339-4705a201c107?q=80&w=500&auto=format&fit=crop';
+const recipeImg = computed(() => {
+  return getRecipeImage(props.recipe.recipe_name, props.recipe.image_url);
+});
 
 const difficultyClass = computed(() => {
   switch(props.recipe.difficulty_level) {

@@ -3,22 +3,24 @@
     <view class="form-card">
       
       <view class="form-item">
-        <text class="label">食材名称 <text class="required">*</text></text>
-        <input 
-          class="input" 
-          type="text" 
-          v-model="form.ingredient_name" 
-          placeholder="例如：西红柿、鸡蛋" 
+        <text class="label">{{ $t('inventory.add.labelName') }} <text class="required">*</text></text>
+        <input
+          class="input"
+          type="text"
+          v-model="form.ingredient_name"
+          :placeholder="$t('inventory.add.placeholderName')" 
+          :class="{'input-error': fieldErrors.ingredient_name}"
         />
+        <text class="error-tip" v-if="fieldErrors.ingredient_name">{{ fieldErrors.ingredient_name }}</text>
       </view>
 
       <view class="form-item">
-        <text class="label">所属分类 <text class="required">*</text></text>
+        <text class="label">{{ $t('inventory.add.labelCategory') }} <text class="required">*</text></text>
         <!-- Using a simple picker for categories -->
         <picker :range="categories" :value="categoryIndex" @change="onCategoryChange">
           <view class="picker-view">
             <text :class="{'placeholder': categoryIndex === -1}">
-              {{ categoryIndex === -1 ? '请选择食材分类' : categories[categoryIndex] }}
+              {{ categoryIndex === -1 ? $t('inventory.add.placeholderCategory') : categories[categoryIndex] }}
             </text>
             <text class="arrow">></text>
           </view>
@@ -27,31 +29,33 @@
 
       <view class="form-row">
         <view class="form-item half">
-          <text class="label">数量 <text class="required">*</text></text>
-          <input 
-            class="input" 
-            type="number" 
-            v-model="form.quantity" 
-            placeholder="如 2" 
+          <text class="label">{{ $t('inventory.add.labelQuantity') }} <text class="required">*</text></text>
+          <input
+            class="input"
+            type="number"
+            v-model="form.quantity"
+            :placeholder="$t('inventory.add.placeholderQuantity')" 
+            :class="{'input-error': fieldErrors.quantity}"
           />
+          <text class="error-tip" v-if="fieldErrors.quantity">{{ fieldErrors.quantity }}</text>
         </view>
         <view class="form-item half">
-          <text class="label">单位 <text class="required">*</text></text>
-          <input 
-            class="input" 
-            type="text" 
-            v-model="form.unit" 
-            placeholder="如 个、克" 
+          <text class="label">{{ $t('inventory.add.labelUnit') }} <text class="required">*</text></text>
+          <input
+            class="input"
+            type="text"
+            v-model="form.unit"
+            :placeholder="$t('inventory.add.placeholderUnit')"
           />
         </view>
       </view>
 
       <view class="form-item">
-        <text class="label">购买日期</text>
+        <text class="label">{{ $t('inventory.add.labelPurchaseDate') }}</text>
         <picker mode="date" :value="form.purchase_date" @change="onPurchaseDateChange">
           <view class="picker-view">
             <text :class="{'placeholder': !form.purchase_date}">
-              {{ form.purchase_date ? form.purchase_date : '请选择购买日期 (选填)' }}
+              {{ form.purchase_date ? form.purchase_date : $t('inventory.add.placeholderPurchaseDate') }}
             </text>
             <text class="arrow">></text>
           </view>
@@ -59,11 +63,11 @@
       </view>
 
       <view class="form-item">
-        <text class="label">过期日期</text>
+        <text class="label">{{ $t('inventory.add.labelExpiryDate') }}</text>
         <picker mode="date" :value="form.expiry_date" @change="onDateChange">
           <view class="picker-view">
             <text :class="{'placeholder': !form.expiry_date}">
-              {{ form.expiry_date ? form.expiry_date : '请选择过期日期 (选填)' }}
+              {{ form.expiry_date ? form.expiry_date : $t('inventory.add.placeholderExpiryDate') }}
             </text>
             <text class="arrow">></text>
           </view>
@@ -71,30 +75,43 @@
       </view>
       
       <view class="form-item">
-        <text class="label">备注</text>
-        <textarea 
-          class="textarea" 
-          v-model="form.notes" 
-          placeholder="有什么特别要记住的？(选填)"
+        <text class="label">{{ $t('inventory.add.labelNotes') }}</text>
+        <textarea
+          class="textarea"
+          v-model="form.notes"
+          :placeholder="$t('inventory.add.placeholderNotes')"
           auto-height
         />
       </view>
 
+      <view class="global-error" v-if="globalError">
+        <text>⚠️ {{ globalError }}</text>
+      </view>
     </view>
 
     <button class="submit-btn" :loading="submitting" @click="handleSubmit">
-      保存食材
+      {{ $t('inventory.add.btnSave') }}
     </button>
   </view>
 </template>
 
 <script setup>
-import { reactive, ref } from 'vue';
+import { reactive, ref, computed } from 'vue';
+import { onShow } from '@dcloudio/uni-app';
+import { useI18n } from 'vue-i18n';
 import http from '../../utils/request';
 
-const categories = ['蔬菜', '水果', '肉类', '海鲜', '调料', '主食', '饮品', '其他'];
+const { t } = useI18n();
+const categories = computed(() => t('inventory.add.categories'));
 const categoryIndex = ref(-1);
 const submitting = ref(false);
+const globalError = ref('');
+const fieldErrors = reactive({
+  ingredient_name: '',
+  quantity: '',
+  category: '',
+  unit: ''
+});
 
 const form = reactive({
   ingredient_name: '',
@@ -120,9 +137,29 @@ const onPurchaseDateChange = (e) => {
 };
 
 const handleSubmit = async () => {
-  if (!form.ingredient_name || !form.ingredient_category || !form.quantity || !form.unit) {
-    return uni.showToast({ title: '请填写所有必填项', icon: 'none' });
+  // Reset errors
+  globalError.value = '';
+  Object.keys(fieldErrors).forEach(k => fieldErrors[k] = '');
+
+  let hasError = false;
+  if (!form.ingredient_name) {
+    fieldErrors.ingredient_name = t('inventory.add.errorNameRequired');
+    hasError = true;
   }
+  if (categoryIndex.value === -1) {
+    fieldErrors.category = t('inventory.add.errorCategoryRequired');
+    hasError = true;
+  }
+  if (!form.quantity || isNaN(parseFloat(form.quantity))) {
+    fieldErrors.quantity = t('inventory.add.errorQuantityRequired');
+    hasError = true;
+  }
+  if (!form.unit) {
+    fieldErrors.unit = t('inventory.add.errorUnitRequired');
+    hasError = true;
+  }
+
+  if (hasError) return;
 
   const payload = {
     ingredient_name: form.ingredient_name,
@@ -138,18 +175,21 @@ const handleSubmit = async () => {
   try {
     submitting.value = true;
     await http.post('/api/inventory/add', payload);
-    uni.showToast({ title: '添加成功', icon: 'success' });
-    
-    // Go back to list page after success
+    uni.showToast({ title: t('inventory.add.toastSuccess'), icon: 'success' });
+
     setTimeout(() => {
       uni.navigateBack();
     }, 1000);
   } catch (err) {
-    console.error('Failed to add inventory', err);
+    globalError.value = err.message || t('inventory.add.errorSaveFailed');
   } finally {
     submitting.value = false;
   }
 };
+
+onShow(() => {
+  uni.setNavigationBarTitle({ title: t('nav.inventoryAdd') });
+});
 </script>
 
 <style lang="scss" scoped>
@@ -165,6 +205,16 @@ const handleSubmit = async () => {
   padding: 20px;
   box-shadow: 0 4px 12px rgba(0,0,0,0.03);
   margin-bottom: 30px;
+
+  .global-error {
+    margin-top: 10px;
+    padding: 10px;
+    background-color: #fff1f0;
+    border: 1px solid #ffa39e;
+    border-radius: 8px;
+    font-size: 13px;
+    color: $uni-color-error;
+  }
 }
 
 .form-row {
@@ -201,6 +251,24 @@ const handleSubmit = async () => {
     font-size: 15px;
     color: #333;
     box-sizing: border-box;
+
+    &.input-error {
+      border-color: $uni-color-error;
+      background-color: #fff1f0;
+    }
+  }
+
+  .error-tip {
+    font-size: 12px;
+    color: $uni-color-error;
+    margin-top: 4px;
+    display: block;
+    animation: fadeIn 0.3s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
   }
 
   .input, .picker-view {

@@ -5,7 +5,8 @@ export const useUserStore = defineStore('user', {
     userId: null,
     username: '',
     token: '',
-    profile: null
+    profile: null,
+    language: 'zh'
   }),
   actions: {
     setLoginData(data) {
@@ -15,6 +16,9 @@ export const useUserStore = defineStore('user', {
     },
     setProfile(profileData) {
       this.profile = profileData;
+    },
+    setLanguage(lang) {
+      this.language = lang;
     },
     clearToken() {
       this.userId = null;
@@ -29,6 +33,6 @@ export const useUserStore = defineStore('user', {
   // Use pinia-plugin-persistedstate to save in local storage automatically
   persist: {
     key: 'recipe_user_store',
-    paths: ['userId', 'username', 'token', 'profile']
+    paths: ['userId', 'username', 'token', 'profile', 'language']
   }
 });

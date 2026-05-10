@@ -3,7 +3,7 @@
     "recipe_name": "番茄炒蛋",
     "cuisine_type": "家常菜",
     "flavor_type": "清淡",
-    "image_url": null,
+    "image_url": "/static/recipes/tomato-egg.png",
     "cooking_time": 10,
     "difficulty_level": "简单",
     "scene_tags": ["快手菜", "一人食"],
@@ -24,7 +24,7 @@
     "recipe_name": "青椒牛肉丝",
     "cuisine_type": "川菜",
     "flavor_type": "微辣",
-    "image_url": null,
+    "image_url": "/static/recipes/beef-pepper.png",
     "cooking_time": 18,
     "difficulty_level": "中等",
     "scene_tags": ["下饭菜", "家庭晚餐"],
@@ -103,5 +103,367 @@
       {"step": 3, "description": "混合金枪鱼和蔬菜拌匀"}
     ],
     "nutrition_info": {"calories": 260, "protein": 22}
+  },
+  {
+    "recipe_name": "宫保鸡丁",
+    "cuisine_type": "川菜",
+    "flavor_type": "微辣",
+    "image_url": "https://raw.githubusercontent.com/Gar-b-age/CookLikeHOC/main/images/%E5%AE%AB%E4%BF%9D%E9%B8%A1%E4%B8%81.png",
+    "cooking_time": 18,
+    "difficulty_level": "中等",
+    "scene_tags": ["下饭菜", "经典川菜"],
+    "default_servings": 2,
+    "ingredient_list": [
+      {"name": "鸡胸肉", "quantity": 250, "unit": "克"},
+      {"name": "花生米", "quantity": 50, "unit": "克"},
+      {"name": "黄瓜", "quantity": 1, "unit": "根"},
+      {"name": "胡萝卜", "quantity": 1, "unit": "根"},
+      {"name": "干辣椒", "quantity": 5, "unit": "个"},
+      {"name": "生抽", "quantity": 15, "unit": "毫升"},
+      {"name": "醋", "quantity": 10, "unit": "毫升"},
+      {"name": "淀粉", "quantity": 5, "unit": "克"}
+    ],
+    "cooking_steps": [
+      {"step": 1, "description": "鸡胸肉切丁，加生抽、淀粉腌制10分钟"},
+      {"step": 2, "description": "花生米小火炒熟备用"},
+      {"step": 3, "description": "锅中热油，下入干辣椒和鸡丁炒至变色"},
+      {"step": 4, "description": "加入黄瓜丁、胡萝卜丁翻炒2分钟"},
+      {"step": 5, "description": "倒入调味汁和花生米快速翻炒均匀"}
+    ],
+    "nutrition_info": {"calories": 480, "protein": 32}
+  },
+  {
+    "recipe_name": "糖醋排骨",
+    "cuisine_type": "家常菜",
+    "flavor_type": "酸甜",
+    "image_url": "https://raw.githubusercontent.com/Gar-b-age/CookLikeHOC/main/images/%E7%B3%96%E9%86%8B%E6%8E%92%E9%AA%A8.jpg",
+    "cooking_time": 25,
+    "difficulty_level": "中等",
+    "scene_tags": ["下饭菜", "家庭晚餐"],
+    "default_servings": 2,
+    "ingredient_list": [
+      {"name": "排骨", "quantity": 400, "unit": "克"},
+      {"name": "冰糖", "quantity": 30, "unit": "克"},
+      {"name": "醋", "quantity": 30, "unit": "毫升"},
+      {"name": "生抽", "quantity": 15, "unit": "毫升"},
+      {"name": "料酒", "quantity": 10, "unit": "毫升"}
+    ],
+    "cooking_steps": [
+      {"step": 1, "description": "排骨洗净焯水去血沫"},
+      {"step": 2, "description": "锅中热油，下冰糖小火炒至融化呈琥珀色"},
+      {"step": 3, "description": "放入排骨翻炒上色，加料酒、生抽"},
+      {"step": 4, "description": "加水没过排骨，炖煮15分钟至汤汁浓稠"},
+      {"step": 5, "description": "出锅前淋入陈醋，大火收汁"}
+    ],
+    "nutrition_info": {"calories": 520, "protein": 26}
+  },
+  {
+    "recipe_name": "土豆牛腩",
+    "cuisine_type": "家常菜",
+    "flavor_type": "浓郁",
+    "image_url": "https://raw.githubusercontent.com/Gar-b-age/CookLikeHOC/main/images/%E5%9C%9F%E8%B1%86%E7%89%9B%E8%85%A9.png",
+    "cooking_time": 40,
+    "difficulty_level": "中等",
+    "scene_tags": ["下饭菜", "饱腹", "家庭晚餐"],
+    "default_servings": 2,
+    "ingredient_list": [
+      {"name": "牛腩", "quantity": 300, "unit": "克"},
+      {"name": "土豆", "quantity": 2, "unit": "个"},
+      {"name": "胡萝卜", "quantity": 1, "unit": "根"},
+      {"name": "葱", "quantity": 1, "unit": "根"},
+      {"name": "生抽", "quantity": 20, "unit": "毫升"},
+      {"name": "盐", "quantity": 3, "unit": "克"}
+    ],
+    "cooking_steps": [
+      {"step": 1, "description": "牛腩切块焯水洗净"},
+      {"step": 2, "description": "锅中热油煸香葱段，下牛腩翻炒变色"},
+      {"step": 3, "description": "加入生抽和足量清水，大火烧开转小火炖30分钟"},
+      {"step": 4, "description": "放入土豆块和胡萝卜块继续炖10分钟至软烂"},
+      {"step": 5, "description": "加盐调味，撒葱花出锅"}
+    ],
+    "nutrition_info": {"calories": 580, "protein": 35}
+  },
+  {
+    "recipe_name": "粉蒸肉",
+    "cuisine_type": "湘菜",
+    "flavor_type": "咸香",
+    "image_url": "https://raw.githubusercontent.com/Gar-b-age/CookLikeHOC/main/images/%E7%B2%89%E8%92%B8%E8%82%89.png",
+    "cooking_time": 50,
+    "difficulty_level": "中等",
+    "scene_tags": ["经典蒸菜", "家庭晚餐"],
+    "default_servings": 2,
+    "ingredient_list": [
+      {"name": "五花肉", "quantity": 300, "unit": "克"},
+      {"name": "蒸肉米粉", "quantity": 60, "unit": "克"},
+      {"name": "红薯", "quantity": 1, "unit": "个"},
+      {"name": "生抽", "quantity": 15, "unit": "毫升"},
+      {"name": "蚝油", "quantity": 10, "unit": "克"},
+      {"name": "料酒", "quantity": 10, "unit": "毫升"}
+    ],
+    "cooking_steps": [
+      {"step": 1, "description": "米粉用少量水润湿"},
+      {"step": 2, "description": "五花肉切片，加生抽、蚝油、料酒腌制15分钟"},
+      {"step": 3, "description": "将肉片与米粉拌匀，使每块肉均匀沾上米粉"},
+      {"step": 4, "description": "碗底铺红薯块，上面平铺米粉肉"},
+      {"step": 5, "description": "蒸锅上汽后大火蒸40分钟至肉酥烂"}
+    ],
+    "nutrition_info": {"calories": 620, "protein": 20}
+  },
+  {
+    "recipe_name": "虾仁蒸鸡蛋",
+    "cuisine_type": "粤菜",
+    "flavor_type": "清淡",
+    "image_url": "https://raw.githubusercontent.com/Gar-b-age/CookLikeHOC/main/images/%E8%99%BE%E4%BB%81%E8%92%B8%E9%B8%A1%E8%9B%8B.jpg",
+    "cooking_time": 15,
+    "difficulty_level": "简单",
+    "scene_tags": ["快手菜", "老人小孩", "一人食"],
+    "default_servings": 2,
+    "ingredient_list": [
+      {"name": "鸡蛋", "quantity": 3, "unit": "个"},
+      {"name": "虾仁", "quantity": 6, "unit": "只"},
+      {"name": "蒸鱼豉油", "quantity": 5, "unit": "毫升"},
+      {"name": "芝麻香油", "quantity": 3, "unit": "毫升"},
+      {"name": "盐", "quantity": 2, "unit": "克"}
+    ],
+    "cooking_steps": [
+      {"step": 1, "description": "鸡蛋打散加盐和1.5倍温水搅拌均匀"},
+      {"step": 2, "description": "蛋液过滤倒入碗中，撇去浮沫"},
+      {"step": 3, "description": "蒸锅上汽后放入，中火蒸5分钟"},
+      {"step": 4, "description": "铺上虾仁，继续蒸3分钟后关火焖1分钟"},
+      {"step": 5, "description": "淋上蒸鱼豉油和芝麻香油出锅"}
+    ],
+    "nutrition_info": {"calories": 220, "protein": 24}
+  },
+  {
+    "recipe_name": "小炒黄牛肉",
+    "cuisine_type": "湘菜",
+    "flavor_type": "微辣",
+    "image_url": "https://raw.githubusercontent.com/Gar-b-age/CookLikeHOC/main/images/%E5%B0%8F%E7%82%92%E9%BB%84%E7%89%9B%E8%82%89%EF%BC%88%E9%A6%99%E8%8A%B9%E6%AE%B5%E7%89%88%EF%BC%89.jpg",
+    "cooking_time": 12,
+    "difficulty_level": "中等",
+    "scene_tags": ["下饭菜", "快手菜"],
+    "default_servings": 2,
+    "ingredient_list": [
+      {"name": "牛肉", "quantity": 200, "unit": "克"},
+      {"name": "小米辣", "quantity": 4, "unit": "个"},
+      {"name": "泡椒", "quantity": 3, "unit": "个"},
+      {"name": "芹菜", "quantity": 100, "unit": "克"},
+      {"name": "大蒜", "quantity": 5, "unit": "瓣"},
+      {"name": "生抽", "quantity": 15, "unit": "毫升"},
+      {"name": "蚝油", "quantity": 10, "unit": "克"}
+    ],
+    "cooking_steps": [
+      {"step": 1, "description": "牛肉切薄片，加生抽、蚝油腌制10分钟"},
+      {"step": 2, "description": "芹菜切段，蒜切末，辣椒切圈"},
+      {"step": 3, "description": "热锅凉油，下蒜末、泡椒、小米辣爆香"},
+      {"step": 4, "description": "倒入牛肉大火快速炒至变色分散"},
+      {"step": 5, "description": "下入芹菜段翻炒1分钟出锅"}
+    ],
+    "nutrition_info": {"calories": 350, "protein": 30}
+  },
+  {
+    "recipe_name": "红烧茄子",
+    "cuisine_type": "家常菜",
+    "flavor_type": "咸鲜",
+    "image_url": "https://raw.githubusercontent.com/Gar-b-age/CookLikeHOC/main/images/%E7%BA%A2%E7%83%A7%E8%8C%84%E5%AD%90.jpg",
+    "cooking_time": 15,
+    "difficulty_level": "简单",
+    "scene_tags": ["下饭菜", "家常素菜"],
+    "default_servings": 2,
+    "ingredient_list": [
+      {"name": "茄子", "quantity": 2, "unit": "根"},
+      {"name": "大蒜", "quantity": 3, "unit": "瓣"},
+      {"name": "生抽", "quantity": 15, "unit": "毫升"},
+      {"name": "老抽", "quantity": 5, "unit": "毫升"},
+      {"name": "淀粉", "quantity": 5, "unit": "克"},
+      {"name": "盐", "quantity": 2, "unit": "克"}
+    ],
+    "cooking_steps": [
+      {"step": 1, "description": "茄子切滚刀块，撒盐腌10分钟挤去水分"},
+      {"step": 2, "description": "生抽、老抽、淀粉加水调成碗汁"},
+      {"step": 3, "description": "锅中多放油，下茄子煎至表面金黄变软"},
+      {"step": 4, "description": "下蒜末爆香，倒入碗汁翻炒收汁"}
+    ],
+    "nutrition_info": {"calories": 180, "protein": 4}
+  },
+  {
+    "recipe_name": "白菜炖豆腐",
+    "cuisine_type": "家常菜",
+    "flavor_type": "清淡",
+    "image_url": "https://raw.githubusercontent.com/Gar-b-age/CookLikeHOC/main/images/%E7%99%BD%E8%8F%9C%E7%82%96%E8%B1%86%E8%85%90.jpg",
+    "cooking_time": 20,
+    "difficulty_level": "简单",
+    "scene_tags": ["减脂餐", "暖心暖胃"],
+    "default_servings": 2,
+    "ingredient_list": [
+      {"name": "大白菜", "quantity": 400, "unit": "克"},
+      {"name": "豆腐", "quantity": 300, "unit": "克"},
+      {"name": "葱", "quantity": 1, "unit": "根"},
+      {"name": "姜", "quantity": 3, "unit": "片"},
+      {"name": "盐", "quantity": 3, "unit": "克"},
+      {"name": "生抽", "quantity": 10, "unit": "毫升"}
+    ],
+    "cooking_steps": [
+      {"step": 1, "description": "豆腐切块焯水2分钟去除豆腥味"},
+      {"step": 2, "description": "大白菜洗净手撕成块"},
+      {"step": 3, "description": "热油爆香葱姜，下白菜帮炒至微软"},
+      {"step": 4, "description": "加入白菜叶和豆腐，加半碗水炖10分钟"},
+      {"step": 5, "description": "加盐和生抽调味出锅"}
+    ],
+    "nutrition_info": {"calories": 220, "protein": 16}
+  },
+  {
+    "recipe_name": "红烧鱼块",
+    "cuisine_type": "家常菜",
+    "flavor_type": "咸鲜",
+    "image_url": "https://raw.githubusercontent.com/Gar-b-age/CookLikeHOC/main/images/%E7%BA%A2%E7%83%A7%E9%B1%BC%E5%9D%97.png",
+    "cooking_time": 25,
+    "difficulty_level": "中等",
+    "scene_tags": ["下饭菜", "家庭晚餐"],
+    "default_servings": 2,
+    "ingredient_list": [
+      {"name": "草鱼", "quantity": 400, "unit": "克"},
+      {"name": "生姜", "quantity": 5, "unit": "片"},
+      {"name": "大蒜", "quantity": 4, "unit": "瓣"},
+      {"name": "葱", "quantity": 2, "unit": "根"},
+      {"name": "生抽", "quantity": 15, "unit": "毫升"},
+      {"name": "老抽", "quantity": 5, "unit": "毫升"},
+      {"name": "料酒", "quantity": 10, "unit": "毫升"},
+      {"name": "盐", "quantity": 2, "unit": "克"}
+    ],
+    "cooking_steps": [
+      {"step": 1, "description": "鱼块洗净沥干，用料酒、盐、姜片腌制15分钟"},
+      {"step": 2, "description": "锅中热油，放入鱼块中火煎至两面金黄"},
+      {"step": 3, "description": "加入姜片、蒜瓣、葱段煸香"},
+      {"step": 4, "description": "倒入生抽、老抽和半碗水，大火烧开转小火炖8分钟"},
+      {"step": 5, "description": "大火收汁，撒葱花出锅"}
+    ],
+    "nutrition_info": {"calories": 360, "protein": 38}
+  },
+  {
+    "recipe_name": "胡萝卜炒鸡蛋",
+    "cuisine_type": "家常菜",
+    "flavor_type": "清淡",
+    "image_url": "https://raw.githubusercontent.com/Gar-b-age/CookLikeHOC/main/images/%E8%83%A1%E8%90%9D%E5%8D%9C%E7%82%92%E9%B8%A1%E8%9B%8B.jpg",
+    "cooking_time": 10,
+    "difficulty_level": "简单",
+    "scene_tags": ["快手菜", "一人食", "营养早餐"],
+    "default_servings": 2,
+    "ingredient_list": [
+      {"name": "胡萝卜", "quantity": 1, "unit": "根"},
+      {"name": "鸡蛋", "quantity": 3, "unit": "个"},
+      {"name": "葱", "quantity": 1, "unit": "根"},
+      {"name": "盐", "quantity": 2, "unit": "克"},
+      {"name": "食用油", "quantity": 10, "unit": "毫升"}
+    ],
+    "cooking_steps": [
+      {"step": 1, "description": "胡萝卜去皮切细丝，鸡蛋打散加少许盐"},
+      {"step": 2, "description": "热油倒入蛋液炒成蛋碎盛出"},
+      {"step": 3, "description": "锅中再加少许油，下胡萝卜丝炒至变软"},
+      {"step": 4, "description": "倒回鸡蛋碎，加盐调味翻炒均匀"}
+    ],
+    "nutrition_info": {"calories": 200, "protein": 14}
+  },
+  {
+    "recipe_name": "梅菜扣肉",
+    "cuisine_type": "客家菜",
+    "flavor_type": "咸香",
+    "image_url": "https://raw.githubusercontent.com/Gar-b-age/CookLikeHOC/main/images/%E6%A2%85%E8%8F%9C%E6%89%A3%E8%82%89.png",
+    "cooking_time": 90,
+    "difficulty_level": "困难",
+    "scene_tags": ["经典菜", "宴客菜"],
+    "default_servings": 3,
+    "ingredient_list": [
+      {"name": "五花肉", "quantity": 500, "unit": "克"},
+      {"name": "梅干菜", "quantity": 100, "unit": "克"},
+      {"name": "老抽", "quantity": 10, "unit": "毫升"},
+      {"name": "生抽", "quantity": 15, "unit": "毫升"},
+      {"name": "冰糖", "quantity": 10, "unit": "克"},
+      {"name": "料酒", "quantity": 15, "unit": "毫升"}
+    ],
+    "cooking_steps": [
+      {"step": 1, "description": "五花肉整块冷水下锅煮20分钟至八成熟，捞出趁热皮面抹老抽"},
+      {"step": 2, "description": "锅中热油，皮面朝下煎至金黄色起泡，切厚片"},
+      {"step": 3, "description": "梅干菜泡发洗净切碎，加油煸炒出香"},
+      {"step": 4, "description": "肉片皮朝下铺碗底，铺上梅干菜和调匀的料汁"},
+      {"step": 5, "description": "蒸锅大火上汽后蒸60分钟，倒扣装盘"}
+    ],
+    "nutrition_info": {"calories": 750, "protein": 25}
+  },
+  {
+    "recipe_name": "葱油鸡",
+    "cuisine_type": "粤菜",
+    "flavor_type": "咸香",
+    "image_url": "https://raw.githubusercontent.com/Gar-b-age/CookLikeHOC/main/images/%E8%91%B1%E6%B2%B9%E9%B8%A1.png",
+    "cooking_time": 30,
+    "difficulty_level": "中等",
+    "scene_tags": ["经典粤菜", "宴客菜"],
+    "default_servings": 2,
+    "ingredient_list": [
+      {"name": "鸡腿", "quantity": 3, "unit": "个"},
+      {"name": "葱", "quantity": 5, "unit": "根"},
+      {"name": "生姜", "quantity": 5, "unit": "片"},
+      {"name": "食用油", "quantity": 40, "unit": "毫升"},
+      {"name": "生抽", "quantity": 15, "unit": "毫升"},
+      {"name": "盐", "quantity": 3, "unit": "克"}
+    ],
+    "cooking_steps": [
+      {"step": 1, "description": "鸡腿冷水下锅加姜片、葱段煮15分钟至熟，捞出冰水过凉"},
+      {"step": 2, "description": "鸡腿去骨切块装盘"},
+      {"step": 3, "description": "锅中烧热40ml油，下入葱白段小火炸至焦黄制成葱油"},
+      {"step": 4, "description": "生抽、盐和葱油混合成淋汁，浇在鸡肉上"},
+      {"step": 5, "description": "撒上葱花即可上桌"}
+    ],
+    "nutrition_info": {"calories": 420, "protein": 36}
+  },
+  {
+    "recipe_name": "农家小炒肉",
+    "cuisine_type": "湘菜",
+    "flavor_type": "微辣",
+    "image_url": "https://raw.githubusercontent.com/Gar-b-age/CookLikeHOC/main/images/%E5%86%9C%E5%AE%B6%E5%B0%8F%E7%82%92%E8%82%89%28%E9%B8%A1%E8%9B%8B%E5%B9%B2%E7%89%88%E6%9C%AC%29.png",
+    "cooking_time": 12,
+    "difficulty_level": "简单",
+    "scene_tags": ["下饭菜", "快手菜"],
+    "default_servings": 2,
+    "ingredient_list": [
+      {"name": "五花肉", "quantity": 200, "unit": "克"},
+      {"name": "青椒", "quantity": 3, "unit": "个"},
+      {"name": "大蒜", "quantity": 3, "unit": "瓣"},
+      {"name": "豆豉", "quantity": 10, "unit": "克"},
+      {"name": "生抽", "quantity": 10, "unit": "毫升"},
+      {"name": "盐", "quantity": 2, "unit": "克"}
+    ],
+    "cooking_steps": [
+      {"step": 1, "description": "五花肉切薄片，青椒斜切成圈，蒜切片"},
+      {"step": 2, "description": "锅不加油，下青椒煸炒至表面微焦起虎皮盛出"},
+      {"step": 3, "description": "锅中下少许油，入五花肉煸炒出油至微卷"},
+      {"step": 4, "description": "下蒜片、豆豉爆香，倒入青椒翻炒"},
+      {"step": 5, "description": "加生抽和盐调味翻炒均匀出锅"}
+    ],
+    "nutrition_info": {"calories": 380, "protein": 18}
+  },
+  {
+    "recipe_name": "蒜蓉娃娃菜",
+    "cuisine_type": "粤菜",
+    "flavor_type": "清淡",
+    "image_url": "https://raw.githubusercontent.com/Gar-b-age/CookLikeHOC/main/images/%E8%92%9C%E8%93%89%E5%A8%83%E5%A8%83%E8%8F%9C.jpg",
+    "cooking_time": 8,
+    "difficulty_level": "简单",
+    "scene_tags": ["减脂餐", "快手菜"],
+    "default_servings": 2,
+    "ingredient_list": [
+      {"name": "娃娃菜", "quantity": 2, "unit": "颗"},
+      {"name": "大蒜", "quantity": 5, "unit": "瓣"},
+      {"name": "生抽", "quantity": 10, "unit": "毫升"},
+      {"name": "蚝油", "quantity": 10, "unit": "克"},
+      {"name": "食用油", "quantity": 10, "unit": "毫升"}
+    ],
+    "cooking_steps": [
+      {"step": 1, "description": "娃娃菜纵向对半切开，开水焯烫1分钟至微软"},
+      {"step": 2, "description": "捞出摆盘，蒜切末"},
+      {"step": 3, "description": "热油将蒜末煸至微金黄，加入生抽和蚝油调成蒜蓉汁"},
+      {"step": 4, "description": "蒜蓉汁均匀浇在娃娃菜上即可"}
+    ],
+    "nutrition_info": {"calories": 80, "protein": 3}
   }
 ]

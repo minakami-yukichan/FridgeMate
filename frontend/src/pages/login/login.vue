@@ -3,56 +3,61 @@
     <view class="card">
       <!-- Title Area -->
       <view class="title-area">
-        <text class="title">{{ isLoginMode ? '欢迎回来' : '开启厨房之旅' }}</text>
-        <text class="subtitle">{{ isLoginMode ? '登录您的厨房决策助手' : '注册一个新账号' }}</text>
+        <text class="title">{{ isLoginMode ? $t('login.welcomeLogin') : $t('login.welcomeRegister') }}</text>
+        <text class="subtitle">{{ isLoginMode ? $t('login.descLogin') : $t('login.descRegister') }}</text>
       </view>
 
       <!-- Form Area -->
       <view class="form-area">
         <view class="input-item">
-          <text class="label">用户名</text>
-          <input 
-            class="input" 
-            type="text" 
-            v-model="form.username" 
-            placeholder="用户名长度在 2-20 位" 
+          <text class="label">{{ $t('login.username') }}</text>
+          <input
+            class="input"
+            type="text"
+            v-model="form.username"
+            :placeholder="$t('login.placeholderUsername')"
             placeholder-style="color: #c0c4cc"
           />
         </view>
 
         <view class="input-item" v-if="!isLoginMode">
-          <text class="label">邮箱 (选填)</text>
-          <input 
-            class="input" 
-            type="text" 
-            v-model="form.email" 
-            placeholder="请输入有效邮箱" 
+          <text class="label">{{ $t('login.email') }}</text>
+          <input
+            class="input"
+            type="text"
+            v-model="form.email"
+            :placeholder="$t('login.placeholderEmail')"
             placeholder-style="color: #c0c4cc"
           />
         </view>
 
         <view class="input-item">
-          <text class="label">密码</text>
-          <input 
-            class="input" 
-            type="password" 
-            v-model="form.password" 
-            placeholder="密码长度在 6-32 位" 
+          <text class="label">{{ $t('login.password') }}</text>
+          <input
+            class="input"
+            type="password"
+            v-model="form.password"
+            :placeholder="$t('login.placeholderPassword')"
             placeholder-style="color: #c0c4cc"
           />
         </view>
       </view>
 
+      <!-- Inline Error Message -->
+      <view class="error-msg-area" v-if="errorMsg">
+        <text class="error-text">⚠️ {{ errorMsg }}</text>
+      </view>
+
       <!-- Submit Button -->
       <view class="action-area">
         <button class="submit-btn" :loading="submitting" @click="handleSubmit">
-          {{ isLoginMode ? '登录' : '立即注册' }}
+          {{ isLoginMode ? $t('login.btnLogin') : $t('login.btnRegister') }}
         </button>
-        
+
         <!-- Toggle login/register mode -->
         <view class="toggle-mode" @click="toggleMode">
           <text class="toggle-text">
-            {{ isLoginMode ? '没有账号？去注册' : '已有账号？去登录' }}
+            {{ isLoginMode ? $t('login.toggleRegister') : $t('login.toggleLogin') }}
           </text>
         </view>
       </view>
@@ -62,14 +67,22 @@
 
 <script setup>
 import { ref, reactive } from 'vue';
+import { onShow } from '@dcloudio/uni-app';
+import { useI18n } from 'vue-i18n';
 import http from '../../utils/request';
 import { useUserStore } from '../../store/user';
 
 const userStore = useUserStore();
+const { t } = useI18n();
+
+onShow(() => {
+  uni.setNavigationBarTitle({ title: t('nav.login') });
+});
 
 // UI State
 const isLoginMode = ref(true);
 const submitting = ref(false);
+const errorMsg = ref('');
 
 // Form Data
 const form = reactive({
@@ -81,6 +94,7 @@ const form = reactive({
 // Toggle mode
 const toggleMode = () => {
   isLoginMode.value = !isLoginMode.value;
+  errorMsg.value = ''; // Clear error on switch
   if (isLoginMode.value) {
     form.email = '';
   }
@@ -88,12 +102,16 @@ const toggleMode = () => {
 
 // Handle Form Submission
 const handleSubmit = async () => {
+  errorMsg.value = ''; // Reset error
+
   if (!form.username || form.username.length < 2 || form.username.length > 20) {
-    return uni.showToast({ title: '用户名长度需在2-20位', icon: 'none' });
+    errorMsg.value = t('login.errorUsernameLength');
+    return;
   }
 
   if (!form.password || form.password.length < 6 || form.password.length > 32) {
-    return uni.showToast({ title: '密码长度需在6-32位', icon: 'none' });
+    errorMsg.value = t('login.errorPasswordLength');
+    return;
   }
 
   try {
@@ -106,8 +124,8 @@ const handleSubmit = async () => {
       });
 
       userStore.setLoginData(res);
-      uni.showToast({ title: '登录成功', icon: 'success' });
-      
+      uni.showToast({ title: t('login.successLogin'), icon: 'success' });
+
       setTimeout(() => {
         uni.reLaunch({ url: '/pages/index/index' });
       }, 1000);
@@ -117,21 +135,33 @@ const handleSubmit = async () => {
         username: form.username,
         password: form.password
       };
-      
-      // Only attach email if it is a valid non-empty string
+
       if (form.email && form.email.trim() !== '') {
         payload.email = form.email.trim();
       }
 
       await http.post('/api/user/register', payload);
 
-      uni.showToast({ title: '注册成功，请登录', icon: 'success' });
+      uni.showToast({ title: t('login.successRegister'), icon: 'success' });
       setTimeout(() => {
         isLoginMode.value = true;
+        errorMsg.value = '';
       }, 1000);
     }
   } catch (err) {
-    console.error(err);
+    // API errors (like wrong password) will be caught here
+    let msg = err.message || (isLoginMode.value ? t('login.errorLoginFailed') : t('login.errorRegisterFailed'));
+
+    // Technical message mapping
+    if (msg.toLowerCase().includes('unauthorized')) {
+      msg = t('login.errorInvalidCredentials');
+    } else if (msg.toLowerCase().includes('already exists')) {
+      msg = t('login.errorUsernameTaken');
+    } else if (msg.toLowerCase().includes('not found')) {
+      msg = t('login.errorUserNotFound');
+    }
+    
+    errorMsg.value = msg;
   } finally {
     submitting.value = false;
   }
@@ -212,6 +242,27 @@ const handleSubmit = async () => {
     }
 
     .action-area {
+      .error-msg-area {
+        margin-bottom: 16px;
+        padding: 10px 12px;
+        background-color: #fff1f0;
+        border: 1px solid #ffa39e;
+        border-radius: $uni-border-radius-base;
+        animation: shake 0.4s ease-in-out;
+
+        .error-text {
+          font-size: 13px;
+          color: $uni-color-error;
+          display: block;
+        }
+      }
+
+      @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        25% { transform: translateX(-4px); }
+        75% { transform: translateX(4px); }
+      }
+
       .submit-btn {
         width: 100%;
         height: 50px;

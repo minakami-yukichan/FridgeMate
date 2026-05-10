@@ -3,11 +3,11 @@
     <!-- Header / Search -->
     <view class="header-section">
       <view class="search-bar">
-        <input 
-          class="search-input" 
-          type="text" 
-          v-model="keyword" 
-          placeholder="搜索食材..." 
+        <input
+          class="search-input"
+          type="text"
+          v-model="keyword"
+          :placeholder="$t('inventory.list.placeholderSearch')"
           @confirm="onSearch"
         />
         <text class="search-icon">🔍</text>
@@ -16,26 +16,26 @@
 
     <!-- Tabs for status filtering -->
     <view class="tabs">
-      <view 
-        class="tab-item" 
-        :class="{ active: currentTab === '' }" 
+      <view
+        class="tab-item"
+        :class="{ active: currentTab === '' }"
         @click="switchTab('')"
-      >全部</view>
-      <view 
-        class="tab-item" 
-        :class="{ active: currentTab === 'fresh' }" 
+      >{{ $t('inventory.list.tabAll') }}</view>
+      <view
+        class="tab-item"
+        :class="{ active: currentTab === 'fresh' }"
         @click="switchTab('fresh')"
-      >新鲜</view>
-      <view 
-        class="tab-item" 
-        :class="{ active: currentTab === 'low' }" 
+      >{{ $t('inventory.list.tabFresh') }}</view>
+      <view
+        class="tab-item"
+        :class="{ active: currentTab === 'low' }"
         @click="switchTab('low')"
-      >库存紧张</view>
-      <view 
-        class="tab-item" 
-        :class="{ active: currentTab === 'expiring' }" 
+      >{{ $t('inventory.list.tabLowStock') }}</view>
+      <view
+        class="tab-item"
+        :class="{ active: currentTab === 'expiring' }"
         @click="switchTab('expiring')"
-      >快过期</view>
+      >{{ $t('inventory.list.tabExpiring') }}</view>
     </view>
 
     <!-- Inventory List -->
@@ -46,7 +46,7 @@
     >
       <view class="list-wrapper">
         <view class="empty-state" v-if="!loading && inventoryList.length === 0">
-          <text>空空如也，快去买点食材吧~</text>
+          <text>{{ $t('inventory.list.emptyState') }}</text>
         </view>
 
         <view class="inventory-item" v-for="item in inventoryList" :key="item.inventory_id">
@@ -55,16 +55,16 @@
             <view class="item-meta">
               <text class="category-tag">{{ item.ingredient_category }}</text>
               <text class="date-text" v-if="item.purchase_date">
-                购买日: {{ item.purchase_date }}
+                {{ $t('inventory.list.purchaseDateLabel') }}: {{ item.purchase_date }}
               </text>
               <text class="date-text" v-if="item.expiry_date">
-                过期日: {{ item.expiry_date }}
+                {{ $t('inventory.list.expiryDateLabel') }}: {{ item.expiry_date }}
               </text>
             </view>
             <!-- Action buttons for Edit and Delete -->
             <view class="actions-row">
-              <text class="action-btn edit-btn" @click.stop="editQuantity(item)">✏️ 修改数量</text>
-              <text class="action-btn delete-btn" @click.stop="deleteItem(item)">🗑️ 删除</text>
+              <text class="action-btn edit-btn" @click.stop="editQuantity(item)">✏️ {{ $t('inventory.list.btnEdit') }}</text>
+              <text class="action-btn delete-btn" @click.stop="deleteItem(item)">🗑️ {{ $t('inventory.list.btnDelete') }}</text>
             </view>
           </view>
           
@@ -80,10 +80,10 @@
         </view>
         
         <view class="loading-more" v-if="loading">
-          <text>加载中...</text>
+          <text>{{ $t('common.loading') }}</text>
         </view>
         <view class="no-more" v-if="!loading && !hasMore && inventoryList.length > 0">
-          <text>没有更多了</text>
+          <text>{{ $t('common.noMore') }}</text>
         </view>
       </view>
     </scroll-view>
@@ -97,23 +97,23 @@
     <view class="bottom-tab-bar">
       <view class="tab-item" @click="goToHome">
         <text class="icon">🏠</text>
-        <text class="label">首页</text>
+        <text class="label">{{ $t('common.tab.home') }}</text>
       </view>
       <view class="tab-item" @click="goToHistory">
         <text class="icon">🕒</text>
-        <text class="label">历史</text>
+        <text class="label">{{ $t('common.tab.history') }}</text>
       </view>
       <view class="tab-item tab-item-assistant" @click="goToDialogue">
         <text class="icon">🤖</text>
-        <text class="label">助手</text>
+        <text class="label">{{ $t('common.tab.assistant') }}</text>
       </view>
       <view class="tab-item" @click="goToShopping">
         <text class="icon">🛒</text>
-        <text class="label">清单</text>
+        <text class="label">{{ $t('common.tab.shopping') }}</text>
       </view>
       <view class="tab-item" @click="goToProfile">
         <text class="icon">👨‍🍳</text>
-        <text class="label">个人</text>
+        <text class="label">{{ $t('common.tab.profile') }}</text>
       </view>
     </view>
   </view>
@@ -122,7 +122,10 @@
 <script setup>
 import { ref } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
+import { useI18n } from 'vue-i18n';
 import http from '../../utils/request';
+
+const { t } = useI18n();
 
 const inventoryList = ref([]);
 const keyword = ref('');
@@ -184,14 +187,14 @@ const goToAdd = () => {
 // Edit item quantity via popup dialog
 const editQuantity = (item) => {
   uni.showModal({
-    title: `修改 ${item.ingredient_name} 数量`,
+    title: t('inventory.list.modalEditTitle', { name: item.ingredient_name }),
     editable: true,
-    placeholderText: `当前数量: ${item.quantity}`,
+    placeholderText: t('inventory.list.modalEditPlaceholder', { quantity: item.quantity }),
     success: async (res) => {
       if (res.confirm && res.content) {
         const newQuantity = parseFloat(res.content);
         if (isNaN(newQuantity) || newQuantity < 0) {
-          uni.showToast({ title: '请输入有效的数量', icon: 'none' });
+          uni.showToast({ title: t('inventory.list.errorInvalidQuantity'), icon: 'none' });
           return;
         }
 
@@ -199,7 +202,7 @@ const editQuantity = (item) => {
           await http.put(`/api/inventory/update/${item.inventory_id}`, {
             quantity: newQuantity
           });
-          uni.showToast({ title: '修改成功', icon: 'success' });
+          uni.showToast({ title: t('inventory.list.toastUpdateSuccess'), icon: 'success' });
           fetchInventory(true); // Refresh
         } catch (err) {
           console.error('Update inventory failed', err);
@@ -212,13 +215,13 @@ const editQuantity = (item) => {
 // Delete item via confirmation dialog
 const deleteItem = (item) => {
   uni.showModal({
-    title: '确认删除',
-    content: `您确定要从食材库中移除 "${item.ingredient_name}" 吗？`,
+    title: t('inventory.list.modalDeleteTitle'),
+    content: t('inventory.list.modalDeleteContent', { name: item.ingredient_name }),
     success: async (res) => {
       if (res.confirm) {
         try {
           await http.delete(`/api/inventory/delete/${item.inventory_id}`);
-          uni.showToast({ title: '删除成功', icon: 'success' });
+          uni.showToast({ title: t('inventory.list.toastDeleteSuccess'), icon: 'success' });
           fetchInventory(true); // Refresh
         } catch (err) {
           console.error('Delete inventory failed', err);
@@ -229,6 +232,7 @@ const deleteItem = (item) => {
 };
 
 onShow(() => {
+  uni.setNavigationBarTitle({ title: t('nav.inventoryList') });
   fetchInventory(true);
 });
 
@@ -246,33 +250,33 @@ const getStatusClass = (status) => {
 
 const getStatusText = (status) => {
   switch (status) {
-    case 'fresh': return '新鲜';
-    case 'low': return '紧张';
-    case 'empty': return '用完';
-    case 'expiring': return '快过期';
-    case 'expired': return '已过期';
+    case 'fresh': return t('inventory.list.statusFresh');
+    case 'low': return t('inventory.list.statusLow');
+    case 'empty': return t('inventory.list.statusEmpty');
+    case 'expiring': return t('inventory.list.statusExpiring');
+    case 'expired': return t('inventory.list.statusExpired');
     default: return status || '';
   }
 };
 
 const goToHome = () => {
-  uni.reLaunch({ url: '/pages/index/index' });
+  uni.navigateTo({ url: '/pages/index/index' });
 };
 
 const goToHistory = () => {
-  uni.reLaunch({ url: '/pages/history/index' });
+  uni.navigateTo({ url: '/pages/history/index' });
 };
 
 const goToDialogue = () => {
-  uni.reLaunch({ url: '/pages/dialogue/index' });
+  uni.navigateTo({ url: '/pages/dialogue/index' });
 };
 
 const goToShopping = () => {
-  uni.reLaunch({ url: '/pages/shopping/index' });
+  uni.navigateTo({ url: '/pages/shopping/index' });
 };
 
 const goToProfile = () => {
-  uni.reLaunch({ url: '/pages/profile/profile' });
+  uni.navigateTo({ url: '/pages/profile/profile' });
 };
 </script>
 
