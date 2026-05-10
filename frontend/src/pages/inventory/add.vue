@@ -3,24 +3,24 @@
     <view class="form-card">
       
       <view class="form-item">
-        <text class="label">食材名称 <text class="required">*</text></text>
-        <input 
-          class="input" 
-          type="text" 
-          v-model="form.ingredient_name" 
-          placeholder="例如：西红柿、鸡蛋" 
+        <text class="label">{{ $t('inventory.add.labelName') }} <text class="required">*</text></text>
+        <input
+          class="input"
+          type="text"
+          v-model="form.ingredient_name"
+          :placeholder="$t('inventory.add.placeholderName')" 
           :class="{'input-error': fieldErrors.ingredient_name}"
         />
         <text class="error-tip" v-if="fieldErrors.ingredient_name">{{ fieldErrors.ingredient_name }}</text>
       </view>
 
       <view class="form-item">
-        <text class="label">所属分类 <text class="required">*</text></text>
+        <text class="label">{{ $t('inventory.add.labelCategory') }} <text class="required">*</text></text>
         <!-- Using a simple picker for categories -->
         <picker :range="categories" :value="categoryIndex" @change="onCategoryChange">
           <view class="picker-view">
             <text :class="{'placeholder': categoryIndex === -1}">
-              {{ categoryIndex === -1 ? '请选择食材分类' : categories[categoryIndex] }}
+              {{ categoryIndex === -1 ? $t('inventory.add.placeholderCategory') : categories[categoryIndex] }}
             </text>
             <text class="arrow">></text>
           </view>
@@ -29,33 +29,33 @@
 
       <view class="form-row">
         <view class="form-item half">
-          <text class="label">数量 <text class="required">*</text></text>
-          <input 
-            class="input" 
-            type="number" 
-            v-model="form.quantity" 
-            placeholder="如 2" 
+          <text class="label">{{ $t('inventory.add.labelQuantity') }} <text class="required">*</text></text>
+          <input
+            class="input"
+            type="number"
+            v-model="form.quantity"
+            :placeholder="$t('inventory.add.placeholderQuantity')" 
             :class="{'input-error': fieldErrors.quantity}"
           />
           <text class="error-tip" v-if="fieldErrors.quantity">{{ fieldErrors.quantity }}</text>
         </view>
         <view class="form-item half">
-          <text class="label">单位 <text class="required">*</text></text>
-          <input 
-            class="input" 
-            type="text" 
-            v-model="form.unit" 
-            placeholder="如 个、克" 
+          <text class="label">{{ $t('inventory.add.labelUnit') }} <text class="required">*</text></text>
+          <input
+            class="input"
+            type="text"
+            v-model="form.unit"
+            :placeholder="$t('inventory.add.placeholderUnit')"
           />
         </view>
       </view>
 
       <view class="form-item">
-        <text class="label">购买日期</text>
+        <text class="label">{{ $t('inventory.add.labelPurchaseDate') }}</text>
         <picker mode="date" :value="form.purchase_date" @change="onPurchaseDateChange">
           <view class="picker-view">
             <text :class="{'placeholder': !form.purchase_date}">
-              {{ form.purchase_date ? form.purchase_date : '请选择购买日期 (选填)' }}
+              {{ form.purchase_date ? form.purchase_date : $t('inventory.add.placeholderPurchaseDate') }}
             </text>
             <text class="arrow">></text>
           </view>
@@ -63,11 +63,11 @@
       </view>
 
       <view class="form-item">
-        <text class="label">过期日期</text>
+        <text class="label">{{ $t('inventory.add.labelExpiryDate') }}</text>
         <picker mode="date" :value="form.expiry_date" @change="onDateChange">
           <view class="picker-view">
             <text :class="{'placeholder': !form.expiry_date}">
-              {{ form.expiry_date ? form.expiry_date : '请选择过期日期 (选填)' }}
+              {{ form.expiry_date ? form.expiry_date : $t('inventory.add.placeholderExpiryDate') }}
             </text>
             <text class="arrow">></text>
           </view>
@@ -75,11 +75,11 @@
       </view>
       
       <view class="form-item">
-        <text class="label">备注</text>
-        <textarea 
-          class="textarea" 
-          v-model="form.notes" 
-          placeholder="有什么特别要记住的？(选填)"
+        <text class="label">{{ $t('inventory.add.labelNotes') }}</text>
+        <textarea
+          class="textarea"
+          v-model="form.notes"
+          :placeholder="$t('inventory.add.placeholderNotes')"
           auto-height
         />
       </view>
@@ -90,16 +90,19 @@
     </view>
 
     <button class="submit-btn" :loading="submitting" @click="handleSubmit">
-      保存食材
+      {{ $t('inventory.add.btnSave') }}
     </button>
   </view>
 </template>
 
 <script setup>
-import { reactive, ref } from 'vue';
+import { reactive, ref, computed } from 'vue';
+import { onShow } from '@dcloudio/uni-app';
+import { useI18n } from 'vue-i18n';
 import http from '../../utils/request';
 
-const categories = ['蔬菜', '水果', '肉类', '海鲜', '调料', '主食', '饮品', '其他'];
+const { t } = useI18n();
+const categories = computed(() => t('inventory.add.categories'));
 const categoryIndex = ref(-1);
 const submitting = ref(false);
 const globalError = ref('');
@@ -140,19 +143,19 @@ const handleSubmit = async () => {
 
   let hasError = false;
   if (!form.ingredient_name) {
-    fieldErrors.ingredient_name = '请输入食材名称';
+    fieldErrors.ingredient_name = t('inventory.add.errorNameRequired');
     hasError = true;
   }
   if (categoryIndex.value === -1) {
-    fieldErrors.category = '请选择分类';
+    fieldErrors.category = t('inventory.add.errorCategoryRequired');
     hasError = true;
   }
   if (!form.quantity || isNaN(parseFloat(form.quantity))) {
-    fieldErrors.quantity = '请输入有效数量';
+    fieldErrors.quantity = t('inventory.add.errorQuantityRequired');
     hasError = true;
   }
   if (!form.unit) {
-    fieldErrors.unit = '请输入单位';
+    fieldErrors.unit = t('inventory.add.errorUnitRequired');
     hasError = true;
   }
 
@@ -172,17 +175,21 @@ const handleSubmit = async () => {
   try {
     submitting.value = true;
     await http.post('/api/inventory/add', payload);
-    uni.showToast({ title: '添加成功', icon: 'success' });
-    
+    uni.showToast({ title: t('inventory.add.toastSuccess'), icon: 'success' });
+
     setTimeout(() => {
       uni.navigateBack();
     }, 1000);
   } catch (err) {
-    globalError.value = err.message || '保存失败，请稍后再试';
+    globalError.value = err.message || t('inventory.add.errorSaveFailed');
   } finally {
     submitting.value = false;
   }
 };
+
+onShow(() => {
+  uni.setNavigationBarTitle({ title: t('nav.inventoryAdd') });
+});
 </script>
 
 <style lang="scss" scoped>

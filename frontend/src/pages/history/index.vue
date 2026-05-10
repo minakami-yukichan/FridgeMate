@@ -1,13 +1,13 @@
 <template>
   <view class="history-container">
     <view v-if="loading && recordList.length === 0" class="loading-state">
-      <text>正在加载您的美食回忆录...</text>
+      <text>{{ $t('history.loadingTitle') }}</text>
     </view>
 
     <scroll-view v-else class="list-scroll" scroll-y="true" @scrolltolower="loadMore">
       <view class="list-wrapper">
         <view class="empty-state" v-if="!loading && recordList.length === 0">
-          <text>还没有记录过哦，快去做一道菜吧~</text>
+          <text>{{ $t('history.emptyState') }}</text>
         </view>
 
         <!-- Timeline of cooking records -->
@@ -31,17 +31,17 @@
                   <text class="recipe-name">{{ rec.recipe_name }}</text>
                   <view class="meta">
                     <text class="level">🔥 {{ rec.difficulty_level }}</text>
-                    <text class="cooking-time" v-if="rec.cooking_time > 0">⏱ {{ rec.cooking_time }}分钟</text>
+                    <text class="cooking-time" v-if="rec.cooking_time > 0">⏱ {{ rec.cooking_time }}{{ $t('history.minutesUnit') }}</text>
                     <text class="cooking-time" v-else>⏱ —</text>
                   </view>
                   <!-- Visual cooking status -->
-                  <text class="status-success">已烹饪完成 ✓</text>
-                  <text class="notes" v-if="rec.cooking_notes">心得：{{ rec.cooking_notes }}</text>
+                  <text class="status-success">{{ $t('history.statusSuccess') }}</text>
+                  <text class="notes" v-if="rec.cooking_notes">{{ $t('history.notesLabel') }}{{ rec.cooking_notes }}</text>
                 </view>
               </view>
               <view class="actions">
                 <text class="action-btn" @click.stop="editNotes(rec)">
-                  {{ rec.cooking_notes ? '修改心得' : '添加心得' }}
+                  {{ rec.cooking_notes ? $t('history.btnEditNotes') : $t('history.btnAddNotes') }}
                 </text>
               </view>
             </view>
@@ -49,10 +49,10 @@
         </view>
 
         <view class="loading-more" v-if="loading">
-          <text>加载中...</text>
+          <text>{{ $t('common.loading') }}</text>
         </view>
         <view class="no-more" v-if="!loading && !hasMore && recordList.length > 0">
-          <text>以上就是您的全部美食回忆录啦</text>
+          <text>{{ $t('history.noMore') }}</text>
         </view>
       </view>
     </scroll-view>
@@ -61,23 +61,23 @@
     <view class="bottom-tab-bar">
       <view class="tab-item" @click="goToHome">
         <text class="icon">🏠</text>
-        <text class="label">首页</text>
+        <text class="label">{{ $t('common.tab.home') }}</text>
       </view>
       <view class="tab-item active">
         <text class="icon">🕒</text>
-        <text class="label">历史</text>
+        <text class="label">{{ $t('common.tab.history') }}</text>
       </view>
       <view class="tab-item tab-item-assistant" @click="goToDialogue">
         <text class="icon">🤖</text>
-        <text class="label">助手</text>
+        <text class="label">{{ $t('common.tab.assistant') }}</text>
       </view>
       <view class="tab-item" @click="goToShopping">
         <text class="icon">🛒</text>
-        <text class="label">清单</text>
+        <text class="label">{{ $t('common.tab.shopping') }}</text>
       </view>
       <view class="tab-item" @click="goToProfile">
         <text class="icon">👨‍🍳</text>
-        <text class="label">个人</text>
+        <text class="label">{{ $t('common.tab.profile') }}</text>
       </view>
     </view>
   </view>
@@ -86,8 +86,11 @@
 <script setup>
 import { ref } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
+import { useI18n } from 'vue-i18n';
 import http from '../../utils/request';
 import { getRecipeImage } from '../../utils/recipe-images';
+
+const { t } = useI18n();
 
 const recordList = ref([]);
 const page = ref(1);
@@ -142,9 +145,9 @@ const goToRecipeDetail = (rec) => {
 
 const editNotes = (rec) => {
   uni.showModal({
-    title: rec.cooking_notes ? '修改做法心得' : '添加做法心得',
+    title: rec.cooking_notes ? t('history.modalEditTitle') : t('history.modalAddTitle'),
     editable: true,
-    placeholderText: rec.cooking_notes || '例如：少放盐，先焯水再炒更脆…',
+    placeholderText: rec.cooking_notes || t('history.modalPlaceholder'),
     success: async (res) => {
       if (!res.confirm) return;
       try {
@@ -153,7 +156,7 @@ const editNotes = (rec) => {
           cooking_notes: content
         });
         rec.cooking_notes = saved.cooking_notes;
-        uni.showToast({ title: '已保存', icon: 'success' });
+        uni.showToast({ title: t('history.toastSaved'), icon: 'success' });
       } catch (err) {
         console.error('Update cooking notes failed', err);
       }
@@ -163,7 +166,7 @@ const editNotes = (rec) => {
 
 // Robust formatting for ISO and other datetime strings
 const formatDate = (rawStr) => {
-  if (!rawStr) return { date: '刚刚', time: '' };
+  if (!rawStr) return { date: t('common.justNow'), time: '' };
   try {
     // Convert T separator to space
     const cleanStr = rawStr.replace('T', ' ');
@@ -191,6 +194,7 @@ const formatDate = (rawStr) => {
 };
 
 onShow(() => {
+  uni.setNavigationBarTitle({ title: t('nav.history') });
   fetchHistory(true);
 });
 

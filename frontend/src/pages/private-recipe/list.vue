@@ -5,14 +5,14 @@
         class="search"
         type="text"
         v-model="keyword"
-        placeholder="搜索私房菜名..."
+        :placeholder="$t('privateRecipe.list.placeholderSearch')"
         @confirm="reload"
       />
     </view>
 
     <scroll-view class="scroll" scroll-y @scrolltolower="loadMore">
       <view v-if="!loading && items.length === 0" class="empty">
-        <text>还没有私房菜，点右下角 + 记一道吧</text>
+        <text>{{ $t('privateRecipe.list.emptyState') }}</text>
       </view>
 
       <view
@@ -25,13 +25,13 @@
         <view class="meta">
           <text v-if="it.cuisine_type" class="tag">{{ it.cuisine_type }}</text>
           <text v-if="it.flavor_type" class="tag">{{ it.flavor_type }}</text>
-          <text v-if="it.cooking_time" class="tag">⏱ {{ it.cooking_time }}分</text>
+          <text v-if="it.cooking_time" class="tag">⏱ {{ it.cooking_time }}{{ $t('privateRecipe.list.minUnit') }}</text>
           <text v-if="it.difficulty_level" class="tag">{{ it.difficulty_level }}</text>
         </view>
       </view>
 
-      <view class="footer" v-if="loading"><text>加载中...</text></view>
-      <view class="footer" v-else-if="!hasMore && items.length"><text>没有更多了</text></view>
+      <view class="footer" v-if="loading"><text>{{ $t('common.loading') }}</text></view>
+      <view class="footer" v-else-if="!hasMore && items.length"><text>{{ $t('common.noMore') }}</text></view>
     </scroll-view>
 
     <view class="fab" @click="goAdd"><text class="plus">+</text></view>
@@ -41,7 +41,10 @@
 <script setup>
 import { ref } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
+import { useI18n } from 'vue-i18n';
 import http from '../../utils/request';
+
+const { t } = useI18n();
 
 const items = ref([]);
 const keyword = ref('');
@@ -89,6 +92,7 @@ const goAdd = () => {
 };
 
 onShow(() => {
+  uni.setNavigationBarTitle({ title: t('nav.privateRecipeList') });
   reload();
 });
 </script>

@@ -1,66 +1,73 @@
 <template>
   <view class="page">
     <view class="card">
-      <text class="label">菜名 <text class="req">*</text></text>
-      <input class="input" v-model="form.recipe_name" placeholder="例如：外婆红烧肉" />
+      <text class="label">{{ $t('privateRecipe.add.labelRecipeName') }} <text class="req">*</text></text>
+      <input class="input" v-model="form.recipe_name" :placeholder="$t('privateRecipe.add.placeholderRecipeName')" />
 
-      <text class="label">菜系（选填）</text>
-      <input class="input" v-model="form.cuisine_type" placeholder="家常菜" />
+      <text class="label">{{ $t('privateRecipe.add.labelCuisine') }}</text>
+      <input class="input" v-model="form.cuisine_type" :placeholder="$t('privateRecipe.add.placeholderCuisine')" />
 
-      <text class="label">口味（选填）</text>
-      <input class="input" v-model="form.flavor_type" placeholder="微辣" />
+      <text class="label">{{ $t('privateRecipe.add.labelFlavor') }}</text>
+      <input class="input" v-model="form.flavor_type" :placeholder="$t('privateRecipe.add.placeholderFlavor')" />
 
       <view class="row2">
         <view class="half">
-          <text class="label">耗时(分钟)</text>
-          <input class="input" type="number" v-model="form.cooking_time" placeholder="30" />
+          <text class="label">{{ $t('privateRecipe.add.labelCookingTime') }}</text>
+          <input class="input" type="number" v-model="form.cooking_time" :placeholder="$t('privateRecipe.add.placeholderCookingTime')" />
         </view>
         <view class="half">
-          <text class="label">难度</text>
+          <text class="label">{{ $t('privateRecipe.add.labelDifficulty') }}</text>
           <picker :range="levels" :value="levelIndex" @change="onLevel">
             <view class="picker">{{ levels[levelIndex] }}</view>
           </picker>
         </view>
       </view>
 
-      <text class="label">备注 / 秘诀（选填）</text>
-      <textarea class="area" v-model="form.notes" placeholder="记录你的独门技巧…" />
+      <text class="label">{{ $t('privateRecipe.add.labelNotes') }}</text>
+      <textarea class="area" v-model="form.notes" :placeholder="$t('privateRecipe.add.placeholderNotes')" />
 
       <view class="block-head">
-        <text class="block-title">食材</text>
-        <text class="link" @click="addIng">+ 添加一行</text>
+        <text class="block-title">{{ $t('privateRecipe.add.ingredientsTitle') }}</text>
+        <text class="link" @click="addIng">{{ $t('privateRecipe.add.btnAddIngredient') }}</text>
       </view>
       <view class="ing-row" v-for="(ing, idx) in ingredients" :key="'i' + idx">
-        <input class="in3" v-model="ing.name" placeholder="名称" />
-        <input class="in3 sm" type="digit" v-model="ing.quantity" placeholder="数量" />
-        <input class="in3 sm" v-model="ing.unit" placeholder="单位" />
+        <input class="in3" v-model="ing.name" :placeholder="$t('privateRecipe.add.placeholderIngredientName')" />
+        <input class="in3 sm" type="digit" v-model="ing.quantity" :placeholder="$t('privateRecipe.add.placeholderQuantity')" />
+        <input class="in3 sm" v-model="ing.unit" :placeholder="$t('privateRecipe.add.placeholderUnit')" />
         <text class="del" @click="removeIng(idx)">✕</text>
       </view>
 
       <view class="block-head">
-        <text class="block-title">步骤</text>
-        <text class="link" @click="addStep">+ 添加一步</text>
+        <text class="block-title">{{ $t('privateRecipe.add.stepsTitle') }}</text>
+        <text class="link" @click="addStep">{{ $t('privateRecipe.add.btnAddStep') }}</text>
       </view>
       <view class="step-row" v-for="(st, idx) in steps" :key="'s' + idx">
         <text class="step-no">{{ idx + 1 }}</text>
-        <textarea class="step-ta" v-model="st.description" auto-height placeholder="这一步怎么做…" />
+        <textarea class="step-ta" v-model="st.description" auto-height :placeholder="$t('privateRecipe.add.placeholderStep')" />
         <text class="del" @click="removeStep(idx)">✕</text>
       </view>
 
-      <button class="submit" :loading="saving" @click="submit">{{ editId ? '保存修改' : '保存私房菜' }}</button>
+      <button class="submit" :loading="saving" @click="submit">{{ editId ? $t('privateRecipe.add.btnSaveEdit') : $t('privateRecipe.add.btnSaveNew') }}</button>
     </view>
   </view>
 </template>
 
 <script setup>
-import { reactive, ref } from 'vue';
-import { onLoad } from '@dcloudio/uni-app';
+import { reactive, ref, computed } from 'vue';
+import { onLoad, onShow } from '@dcloudio/uni-app';
+import { useI18n } from 'vue-i18n';
 import http from '../../utils/request';
+
+const { t } = useI18n();
 
 const editId = ref('');
 const saving = ref(false);
-const levels = ['简单', '中等', '困难'];
 const levelIndex = ref(0);
+const levels = computed(() => [
+  t('privateRecipe.add.levelEasy'),
+  t('privateRecipe.add.levelMedium'),
+  t('privateRecipe.add.levelHard')
+]);
 
 const form = reactive({
   recipe_name: '',
@@ -116,16 +123,16 @@ const buildPayload = () => {
   };
   if (form.cuisine_type.trim()) payload.cuisine_type = form.cuisine_type.trim();
   if (form.flavor_type.trim()) payload.flavor_type = form.flavor_type.trim();
-  const t = parseInt(form.cooking_time, 10);
-  if (!Number.isNaN(t) && t > 0) payload.cooking_time = t;
-  payload.difficulty_level = levels[levelIndex.value];
+  const time = parseInt(form.cooking_time, 10);
+  if (!Number.isNaN(time) && time > 0) payload.cooking_time = time;
+  payload.difficulty_level = levels.value[levelIndex.value];
   if (form.notes.trim()) payload.notes = form.notes.trim();
   return payload;
 };
 
 const submit = async () => {
   if (!form.recipe_name.trim()) {
-    uni.showToast({ title: '请填写菜名', icon: 'none' });
+    uni.showToast({ title: t('privateRecipe.add.errorEmptyName'), icon: 'none' });
     return;
   }
   const payload = buildPayload();
@@ -133,13 +140,13 @@ const submit = async () => {
   try {
     if (editId.value) {
       await http.put(`/api/private-recipe/${editId.value}`, payload);
-      uni.showToast({ title: '已保存', icon: 'success' });
+      uni.showToast({ title: t('privateRecipe.add.toastSaveEdit'), icon: 'success' });
       setTimeout(() => {
         uni.redirectTo({ url: `/pages/private-recipe/detail?id=${editId.value}` });
       }, 400);
     } else {
       const res = await http.post('/api/private-recipe', payload);
-      uni.showToast({ title: '已创建', icon: 'success' });
+      uni.showToast({ title: t('privateRecipe.add.toastCreateNew'), icon: 'success' });
       setTimeout(() => {
         uni.redirectTo({ url: `/pages/private-recipe/detail?id=${res.private_recipe_id}` });
       }, 400);
@@ -157,7 +164,7 @@ const fillFromDetail = (d) => {
   form.flavor_type = d.flavor_type || '';
   form.cooking_time = d.cooking_time != null ? String(d.cooking_time) : '';
   form.notes = d.notes || '';
-  const li = levels.indexOf(d.difficulty_level);
+  const li = levels.value.indexOf(d.difficulty_level);
   levelIndex.value = li >= 0 ? li : 0;
 
   if (d.ingredient_list?.length) {
@@ -182,6 +189,10 @@ onLoad(async (options) => {
       console.error(e);
     }
   }
+});
+
+onShow(() => {
+  uni.setNavigationBarTitle({ title: editId.value ? t('nav.privateRecipeEdit') : t('nav.privateRecipeAdd') });
 });
 </script>
 

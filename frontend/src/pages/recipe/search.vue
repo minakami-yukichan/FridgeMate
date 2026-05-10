@@ -7,7 +7,7 @@
           class="search-input"
           type="text"
           v-model="keyword"
-          placeholder="搜你想吃的菜谱名称..."
+          :placeholder="$t('recipe.search.placeholderSearch')"
           @confirm="onSearch"
         />
         <text class="search-icon">🔍</text>
@@ -15,15 +15,15 @@
     </view>
 
     <view class="header-section" v-else>
-      <text class="in-stock-title">冰箱里就能做</text>
-      <text class="in-stock-subtitle">以下菜谱无需额外采购食材</text>
+      <text class="in-stock-title">{{ $t('recipe.search.inStockTitle') }}</text>
+      <text class="in-stock-subtitle">{{ $t('recipe.search.inStockSubtitle') }}</text>
     </view>
 
     <!-- Content result area -->
     <scroll-view class="result-scroll" scroll-y="true" @scrolltolower="loadMore">
       <view class="result-wrapper">
         <view class="empty-state" v-if="!loading && recipeList.length === 0">
-          <text>没有找到相关菜谱，试试别的关键字吧~</text>
+          <text>{{ $t('recipe.search.emptyState') }}</text>
         </view>
 
         <!-- Use a flexible grid layout for recipe cards in search results -->
@@ -37,7 +37,7 @@
             <view class="item-content">
               <text class="item-title">{{ recipe.recipe_name }}</text>
               <view class="meta">
-                <text class="time">⏱ {{ recipe.cooking_time }}分钟</text>
+                <text class="time">⏱ {{ recipe.cooking_time }}{{ $t('recipe.search.minUnit') }}</text>
                 <text class="cuisine">{{ recipe.cuisine_type }}</text>
               </view>
             </view>
@@ -45,10 +45,10 @@
         </view>
 
         <view class="loading-more" v-if="loading">
-          <text>加载中...</text>
+          <text>{{ $t('common.loading') }}</text>
         </view>
         <view class="no-more" v-if="!loading && !hasMore && recipeList.length > 0">
-          <text>没有更多了</text>
+          <text>{{ $t('common.noMore') }}</text>
         </view>
       </view>
     </scroll-view>
@@ -58,9 +58,12 @@
 
 <script setup>
 import { ref, computed } from 'vue';
-import { onLoad } from '@dcloudio/uni-app';
+import { onLoad, onShow } from '@dcloudio/uni-app';
+import { useI18n } from 'vue-i18n';
 import http from '../../utils/request';
 import { getRecipeImage } from '../../utils/recipe-images';
+
+const { t } = useI18n();
 
 const recipeList = ref([]);
 const keyword = ref('');
@@ -73,7 +76,7 @@ const onlyInStock = ref(false);
 // const defaultImg = ... (Removed)
 
 const pageTitle = computed(() => {
-  return onlyInStock.value ? '冰箱里就能做' : '菜谱搜索';
+  return onlyInStock.value ? t('recipe.search.inStockTitle') : t('nav.recipeSearch');
 });
 
 onLoad((options) => {
@@ -138,6 +141,10 @@ const loadMore = () => {
 const goToDetail = (id) => {
   uni.navigateTo({ url: `/pages/recipe/detail?id=${id}` });
 };
+
+onShow(() => {
+  uni.setNavigationBarTitle({ title: pageTitle.value });
+});
 </script>
 
 <style lang="scss" scoped>

@@ -6,21 +6,21 @@
           class="add-field name"
           type="text"
           v-model="newItemName"
-          placeholder="名称"
+          :placeholder="$t('shopping.placeholderName')"
           @confirm="addShoppingItem"
         />
         <input
           class="add-field qty"
           type="digit"
           v-model="newItemQty"
-          placeholder="数量"
+          :placeholder="$t('shopping.placeholderQty')"
           @confirm="addShoppingItem"
         />
         <input
           class="add-field unit"
           type="text"
           v-model="newItemUnit"
-          placeholder="单位"
+          :placeholder="$t('shopping.placeholderUnit')"
           @confirm="addShoppingItem"
         />
         <button class="add-btn" @click="addShoppingItem">+</button>
@@ -31,7 +31,7 @@
     <scroll-view class="list-scroll" scroll-y="true" @scrolltolower="loadMore">
       <view class="list-wrapper">
         <view class="empty-state" v-if="!loading && shoppingList.length === 0">
-          <text>清单里空空如也，快去加点吧~</text>
+          <text>{{ $t('shopping.emptyState') }}</text>
         </view>
 
         <view
@@ -59,7 +59,7 @@
                 :class="{ loading: buyingItem[item.item_id] }"
                 @click.stop="markAsBought(item)"
               >
-                <text class="bought-label">{{ buyingItem[item.item_id] ? '…' : '已购买' }}</text>
+                <text class="bought-label">{{ buyingItem[item.item_id] ? '…' : $t('shopping.btnBought') }}</text>
               </view>
               <text class="del-btn" @click.stop="deleteItem(item)">🗑️</text>
             </view>
@@ -67,10 +67,10 @@
 
           <!-- Category selector -->
           <view class="item-category-row">
-            <text class="category-label">分类:</text>
+            <text class="category-label">{{ $t('shopping.categoryLabel') }}</text>
             <picker class="category-picker" :range="CATEGORIES" @change="(e) => item.ingredient_category = CATEGORIES[e.detail.value]">
               <view class="picker-box">
-                <text class="picker-text">{{ item.ingredient_category || '请选择' }}</text>
+                <text class="picker-text">{{ item.ingredient_category || $t('shopping.placeholderSelect') }}</text>
                 <text class="picker-arrow">▼</text>
               </view>
             </picker>
@@ -78,10 +78,10 @@
         </view>
 
         <view class="loading-more" v-if="loading">
-          <text>加载中...</text>
+          <text>{{ $t('common.loading') }}</text>
         </view>
         <view class="no-more" v-if="!loading && !hasMore && shoppingList.length > 0">
-          <text>没有更多了</text>
+          <text>{{ $t('common.noMore') }}</text>
         </view>
       </view>
     </scroll-view>
@@ -89,10 +89,10 @@
     <!-- Batch add to inventory action bar -->
     <view class="batch-action-bar" v-if="checkedCount > 0">
       <view class="action-info">
-        <text class="checked-count">已选 {{ checkedCount }} 项</text>
+        <text class="checked-count">{{ $t('shopping.selectedCount', { count: checkedCount }) }}</text>
       </view>
       <button class="batch-btn" @click="batchAddToInventory" :loading="batchLoading">
-        {{ batchLoading ? '入库中…' : '一键入库' }}
+        {{ batchLoading ? '…' : $t('shopping.btnBatchAdd') }}
       </button>
     </view>
 
@@ -100,23 +100,23 @@
     <view class="bottom-tab-bar">
       <view class="tab-item" @click="goToHome">
         <text class="icon">🏠</text>
-        <text class="label">首页</text>
+        <text class="label">{{ $t('common.tab.home') }}</text>
       </view>
       <view class="tab-item" @click="goToHistory">
         <text class="icon">🕒</text>
-        <text class="label">历史</text>
+        <text class="label">{{ $t('common.tab.history') }}</text>
       </view>
       <view class="tab-item tab-item-assistant" @click="goToDialogue">
         <text class="icon">🤖</text>
-        <text class="label">助手</text>
+        <text class="label">{{ $t('common.tab.assistant') }}</text>
       </view>
       <view class="tab-item active">
         <text class="icon">🛒</text>
-        <text class="label">清单</text>
+        <text class="label">{{ $t('common.tab.shopping') }}</text>
       </view>
       <view class="tab-item" @click="goToProfile">
         <text class="icon">👨‍🍳</text>
-        <text class="label">个人</text>
+        <text class="label">{{ $t('common.tab.profile') }}</text>
       </view>
     </view>
   </view>
@@ -125,7 +125,10 @@
 <script setup>
 import { ref, computed } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
+import { useI18n } from 'vue-i18n';
 import http from '../../utils/request';
+
+const { t } = useI18n();
 
 const shoppingList = ref([]);
 const newItemName = ref('');
@@ -136,7 +139,7 @@ const pageSize = ref(20);
 const hasMore = ref(true);
 const loading = ref(false);
 
-const CATEGORIES = ['蔬菜', '水果', '肉类', '海鲜', '调料', '主食', '饮品', '其他'];
+const CATEGORIES = computed(() => t('shopping.categories'));
 const buyingItem = ref({});
 const batchLoading = ref(false);
 
@@ -216,7 +219,7 @@ const markAsBought = async (item) => {
   if (buyingItem.value[item.item_id]) return;
 
   if (!item.ingredient_category) {
-    uni.showToast({ title: '请先选择食材分类', icon: 'none' });
+    uni.showToast({ title: t('shopping.errorSelectCategory'), icon: 'none' });
     return;
   }
 
@@ -230,7 +233,7 @@ const markAsBought = async (item) => {
     });
     await http.delete(`/api/shopping-list/${item.item_id}`);
     shoppingList.value = shoppingList.value.filter(i => i.item_id !== item.item_id);
-    uni.showToast({ title: '已加入库存', icon: 'success' });
+    uni.showToast({ title: t('shopping.toastAddedToInventory'), icon: 'success' });
   } catch (err) {
     console.error('Mark as bought failed', err);
   } finally {
@@ -240,13 +243,13 @@ const markAsBought = async (item) => {
 
 const deleteItem = async (item) => {
   uni.showModal({
-    title: '确认删除',
-    content: `确认从清单中删除 "${item.ingredient_name}" 吗？`,
+    title: t('shopping.modalDeleteTitle'),
+    content: t('shopping.modalDeleteContent', { name: item.ingredient_name }),
     success: async (res) => {
       if (res.confirm) {
         try {
           await http.delete(`/api/shopping-list/${item.item_id}`);
-          uni.showToast({ title: '删除成功', icon: 'success' });
+          uni.showToast({ title: t('shopping.toastDeleteSuccess'), icon: 'success' });
           fetchShopping(true);
         } catch (err) {
           console.error('Delete shopping item failed', err);
@@ -267,7 +270,7 @@ const checkedCount = computed(() => {
 const batchAddToInventory = async () => {
   const checkedItems = shoppingList.value.filter(item => item.checked);
   if (!checkedItems.length) {
-    uni.showToast({ title: '请先选择要入库的物品', icon: 'none' });
+    uni.showToast({ title: t('shopping.errorSelectItems'), icon: 'none' });
     return;
   }
 
@@ -275,7 +278,7 @@ const batchAddToInventory = async () => {
   const unselectedItems = checkedItems.filter(item => !item.ingredient_category);
   if (unselectedItems.length > 0) {
     uni.showToast({
-      title: `请为以下食材选择分类: ${unselectedItems.map(i => i.ingredient_name).join('、')}`,
+      title: t('shopping.errorSelectCategoryBatch') + ': ' + unselectedItems.map(i => i.ingredient_name).join('、'),
       icon: 'none'
     });
     return;
@@ -309,20 +312,21 @@ const batchAddToInventory = async () => {
       item => !checkedItems.some(checked => checked.item_id === item.item_id)
     );
 
-    let message = `成功入库 ${successCount} 项`;
+    let message = t('shopping.toastBatchSuccess', { count: successCount });
     if (failCount > 0) {
-      message += `，失败 ${failCount} 项`;
+      message += t('shopping.toastBatchFail', { count: failCount });
     }
     uni.showToast({ title: message, icon: successCount > 0 ? 'success' : 'none' });
   } catch (err) {
     console.error('Batch add to inventory failed', err);
-    uni.showToast({ title: '批量入库失败', icon: 'none' });
+    uni.showToast({ title: t('shopping.errorBatchFailed'), icon: 'none' });
   } finally {
     batchLoading.value = false;
   }
 };
 
 onShow(() => {
+  uni.setNavigationBarTitle({ title: t('nav.shopping') });
   fetchShopping(true);
 });
 
