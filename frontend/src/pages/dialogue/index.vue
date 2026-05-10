@@ -28,7 +28,7 @@
 
               <!-- Display recommended recipes if available -->
               <view class="recipe-rec-box" v-if="msg.recommendations && msg.recommendations.length > 0">
-                <view class="rec-title">为您量身推荐：</view>
+                <view class="rec-title">{{ $t('dialogue.recTitle') }}</view>
                 <view 
                   class="recipe-rec-item" 
                   v-for="rec in msg.recommendations" 
@@ -73,181 +73,186 @@
 
     <!-- Fixed Input area -->
     <view class="bottom-input-bar">
-      <input 
-        class="chat-input" 
-        type="text" 
-        v-model="inputMsg" 
-        placeholder="说说你想吃点什么，或者有什么需求？" 
+      <input
+        class="chat-input"
+        type="text"
+        v-model="inputMsg"
+        :placeholder="$t('dialogue.placeholder')"
         @confirm="sendMessage"
       />
-      <button class="send-btn" @click="sendMessage">发送</button>
+      <button class="send-btn" @click="sendMessage">{{ $t('dialogue.btnSend') }}</button>
     </view>
 
     <!-- Fixed Bottom Tab Bar -->
     <view class="bottom-tab-bar">
       <view class="tab-item" @click="goToHome">
         <text class="icon">🏠</text>
-        <text class="label">首页</text>
+        <text class="label">{{ $t('common.tab.home') }}</text>
       </view>
       <view class="tab-item" @click="goToHistory">
         <text class="icon">🕒</text>
-        <text class="label">历史</text>
+        <text class="label">{{ $t('common.tab.history') }}</text>
       </view>
       <view class="tab-item tab-item-assistant active">
         <text class="icon">🤖</text>
-        <text class="label">助手</text>
+        <text class="label">{{ $t('common.tab.assistant') }}</text>
       </view>
       <view class="tab-item" @click="goToShopping">
         <text class="icon">🛒</text>
-        <text class="label">清单</text>
+        <text class="label">{{ $t('common.tab.shopping') }}</text>
       </view>
       <view class="tab-item" @click="goToProfile">
         <text class="icon">👨‍🍳</text>
-        <text class="label">个人</text>
+        <text class="label">{{ $t('common.tab.profile') }}</text>
       </view>
     </view>
   </view>
 </template>
 
 <script setup>
-import { ref, nextTick } from 'vue';
-import { onLoad } from '@dcloudio/uni-app';
+import { ref, nextTick, computed, watch } from 'vue';
+import { onLoad, onShow } from '@dcloudio/uni-app';
+import { useI18n } from 'vue-i18n';
 import http from '../../utils/request';
 import { getRecipeImage } from '../../utils/recipe-images';
 
+const { t } = useI18n();
 const inputMsg = ref('');
 const sessionId = ref('');
 const lastMsgId = ref('');
-// const defaultImg = ... (Removed)
+const messages = ref([]);
 
-const welcomeMessages = [
-  {
-    role: 'assistant',
-    content: '你好！我是你的 AI 厨房助手 🤖。我可以根据你的需求推荐合适的菜谱，帮助你快速找到灵感。告诉我你想吃什么，比如烹饪时间、就餐人数、口味偏好或菜系，我都可以为你定制！',
-    suggested_questions: [
-      '推荐快手菜',
-      '适合减脂的菜',
-      '适合两人的晚餐',
-      '川菜有什么推荐',
-      '清淡的家常菜',
-      '适合宴客的大菜'
-    ]
-  },
-  {
-    role: 'assistant',
-    content: '欢迎来到 AI 美食厨房 👨‍🍳！我是你的私人菜谱顾问，无论你是想快速解决晚餐，还是计划一场大餐，我都能帮你找到完美的菜谱。今天想吃点什么呢？',
-    suggested_questions: [
-      '15分钟快手菜',
-      '低脂低卡美食',
-      '一个人吃什么好',
-      '粤菜推荐',
-      '素菜有什么推荐',
-      '家庭聚餐大菜'
-    ]
-  },
-  {
-    role: 'assistant',
-    content: '嗨！👋 我是你的美食创意助手。冰箱里有什么食材吗？告诉我，我来帮你变出美味！或者你也可以告诉我你想吃的风格、难度或场景，我都可以推荐。',
-    suggested_questions: [
-      '只用现有食材做菜',
-      '健身餐推荐',
-      '朋友聚餐吃什么',
-      '浙菜有什么推荐',
-      '开胃小菜',
-      '办公室便当食谱'
-    ]
-  },
-  {
-    role: 'assistant',
-    content: '欢迎！🍽️ 我是你的私厨 AI。每一次进厨房都是一场冒险，让我帮你选择今天的菜单吧。无论是寻求烹饪灵感，还是想尝试新的菜系，我都在这里。',
-    suggested_questions: [
-      '简单家常菜',
-      '减脂健身餐',
-      '三人晚餐搭配',
-      '上海菜推荐',
-      '辣菜有什么好吃的',
-      '宴客菜单推荐'
-    ]
-  },
-  {
-    role: 'assistant',
-    content: '你好呀！😊 我是你的美食灵感库 ✨。无论是日常家常菜，还是特殊场合的大菜，我都准备好为你推荐了。说出你的需求，我来帮你找到最合适的食谱！',
-    suggested_questions: [
-      '20分钟内能做的菜',
-      '高蛋白低脂肪',
-      '情侣约会餐',
-      '广东菜推荐',
-      '素食菜谱',
-      '大型宴会食谱'
-    ]
-  },
-  {
-    role: 'assistant',
-    content: '大家好！🎉 欢迎使用 AI 美食助手。从快手便餐到精致大菜，我掌握各种菜系和烹饪技巧。让我根据你的口味和需求，为你精心挑选今天的菜谱吧！',
-    suggested_questions: [
-      '懒人快手菜',
-      '轻断食餐单',
-      '双人约会餐',
-      '四川菜推荐',
-      '爽口凉菜',
-      '婚宴菜单建议'
-    ]
-  }
+// Fallback data for when i18n fails to load
+const FALLBACK_WELCOME_MESSAGES = [
+  '你好！我是你的 AI 厨房助手 🤖。我可以根据你的需求推荐合适的菜谱，帮助你快速找到灵感。告诉我你想吃什么，比如烹饪时间、就餐人数、口味偏好或菜系，我都可以为你定制！',
+  '欢迎来到 AI 美食厨房 👨‍🍳！我是你的私人菜谱顾问，无论你是想快速解决晚餐，还是计划一场大餐，我都能帮你找到完美的菜谱。今天想吃点什么呢？',
+  '嗨！👋 我是你的美食创意助手。冰箱里有什么食材吗？告诉我，我来帮你变出美味！或者你也可以告诉我你想吃的风格、难度或场景，我都可以推荐。'
 ];
 
-const getRandomWelcome = () => {
-  const randomIdx = Math.floor(Math.random() * welcomeMessages.length);
-  return welcomeMessages[randomIdx];
+const FALLBACK_SUGGESTED_QUESTIONS = [
+  ['推荐快手菜', '适合减脂的菜', '适合两人的晚餐', '川菜有什么推荐', '清淡的家常菜', '适合宴客的大菜'],
+  ['15分钟快手菜', '低脂低卡美食', '一个人吃什么好', '粤菜推荐', '素菜有什么推荐', '家庭聚餐大菜'],
+  ['只用现有食材做菜', '健身餐推荐', '朋友聚餐吃什么', '浙菜有什么推荐', '开胃小菜', '办公室便当食谱']
+];
+
+// Build welcome messages dynamically from i18n
+const welcomeMessages = computed(() => {
+  const msgs = t('dialogue.welcomeMessages');
+  const questions = t('dialogue.suggestedQuestions');
+
+  // Use fallback data if i18n fails
+  const msgList = Array.isArray(msgs) ? msgs : FALLBACK_WELCOME_MESSAGES;
+  const qList = Array.isArray(questions) ? questions : FALLBACK_SUGGESTED_QUESTIONS;
+
+  if (!msgList || msgList.length === 0) {
+    console.warn('No welcome messages available');
+    return [];
+  }
+
+  return msgList.map((content, idx) => ({
+    role: 'assistant',
+    content,
+    suggested_questions: qList[idx] || []
+  }));
+});
+
+// Fallback quick replies data
+const FALLBACK_QUICK_REPLIES = {
+  cuisineOptions: [
+    { text: '想吃川菜', display: '川菜' },
+    { text: '想吃粤菜', display: '粤菜' },
+    { text: '想吃浙菜', display: '浙菜' },
+    { text: '想吃湘菜', display: '湘菜' },
+    { text: '想吃素菜', display: '素菜' },
+    { text: '不挑菜系', display: '随意' }
+  ],
+  servingsOptions: [
+    { text: '一个人吃', display: '1人' },
+    { text: '两个人吃', display: '2人' },
+    { text: '三个人吃', display: '3人' },
+    { text: '四个人以上', display: '4人+' }
+  ],
+  timeOptions: [
+    { text: '希望15分钟内做好', display: '15分钟' },
+    { text: '30分钟内做好就行', display: '30分钟' },
+    { text: '1小时内做好', display: '1小时' },
+    { text: '时间无所谓', display: '无所谓' }
+  ],
+  flavorOptions: [
+    { text: '喜欢清淡口味', display: '清淡' },
+    { text: '偏辣一点', display: '微辣' },
+    { text: '很辣', display: '麻辣' },
+    { text: '口味不挑', display: '不挑' }
+  ]
 };
 
-// Quick reply mapping for suggested questions (backend API only)
-const QUICK_REPLY_MAP = {
-  '什么菜系|偏好.*菜': {
-    options: [
-      { text: '想吃川菜', display: '川菜' },
-      { text: '想吃粤菜', display: '粤菜' },
-      { text: '想吃浙菜', display: '浙菜' },
-      { text: '想吃湘菜', display: '湘菜' },
-      { text: '想吃素菜', display: '素菜' },
-      { text: '不挑菜系', display: '随意' }
-    ]
-  },
-  '几个人|人数': {
-    options: [
-      { text: '一个人吃', display: '1人' },
-      { text: '两个人吃', display: '2人' },
-      { text: '三个人吃', display: '3人' },
-      { text: '四个人以上', display: '4人+' }
-    ]
-  },
-  '多久|时间': {
-    options: [
-      { text: '希望15分钟内做好', display: '15分钟' },
-      { text: '30分钟内做好就行', display: '30分钟' },
-      { text: '1小时内做好', display: '1小时' },
-      { text: '时间无所谓', display: '无所谓' }
-    ]
-  },
-  '清淡还是偏辣|喜欢.*口味': {
-    options: [
-      { text: '喜欢清淡口味', display: '清淡' },
-      { text: '偏辣一点', display: '微辣' },
-      { text: '很辣', display: '麻辣' },
-      { text: '口味不挑', display: '不挑' }
-    ]
-  }
-};
+// Build quick reply map - match question keywords to options
+const QUICK_REPLY_MAP = computed(() => {
+  const qr = t('dialogue.quickReplies');
+  const quickReplies = (qr && typeof qr === 'object') ? qr : FALLBACK_QUICK_REPLIES;
+
+  return {
+    // Cuisine keyword patterns → cuisine options
+    '菜系|什么菜|偏好.*菜': { options: quickReplies.cuisineOptions || FALLBACK_QUICK_REPLIES.cuisineOptions },
+    // Servings keyword patterns → servings options
+    '几个人|人数|多少人': { options: quickReplies.servingsOptions || FALLBACK_QUICK_REPLIES.servingsOptions },
+    // Time keyword patterns → time options
+    '多久|时间|要.*长': { options: quickReplies.timeOptions || FALLBACK_QUICK_REPLIES.timeOptions },
+    // Flavor keyword patterns → flavor options
+    '口味|清淡|辣|喜欢': { options: quickReplies.flavorOptions || FALLBACK_QUICK_REPLIES.flavorOptions }
+  };
+});
 
 const getQuickReplies = (question) => {
-  for (const [pattern, data] of Object.entries(QUICK_REPLY_MAP)) {
-    if (new RegExp(pattern).test(question)) {
-      return data.options;
+  const map = QUICK_REPLY_MAP.value;
+  for (const [pattern, data] of Object.entries(map)) {
+    try {
+      if (new RegExp(pattern).test(question)) {
+        return data.options;
+      }
+    } catch (e) {
+      console.warn('Invalid regex pattern:', pattern);
     }
   }
   return null;
 };
 
-const messages = ref([getRandomWelcome()]);
+const getRandomWelcome = () => {
+  const msgs = welcomeMessages.value;
+  if (!msgs || msgs.length === 0) return null;
+  const randomIdx = Math.floor(Math.random() * msgs.length);
+  return msgs[randomIdx];
+};
+
+// Initialize welcome message when welcomeMessages are ready
+const initializeWelcome = () => {
+  const welcome = getRandomWelcome();
+  if (welcome) {
+    messages.value = [welcome];
+  }
+};
+
+// Watch for welcome messages to be loaded
+watch(
+  () => welcomeMessages.value,
+  (newVal) => {
+    if (newVal && newVal.length > 0 && messages.value.length === 0) {
+      initializeWelcome();
+    }
+  },
+  { immediate: true }
+);
+
+onLoad(() => {
+  uni.setNavigationBarTitle({ title: t('nav.dialogue') });
+});
+
+onShow(() => {
+  // Re-initialize if messages empty (language switched)
+  if (messages.value.length === 0) {
+    initializeWelcome();
+  }
+});
 
 const sendSuggested = (q) => {
   inputMsg.value = q;
@@ -275,7 +280,7 @@ const sendMessage = async () => {
 
     messages.value.push({
       role: 'assistant',
-      content: res.system_reply || '对不起，我暂时没有理解，您可以尝试重新描述一下。',
+      content: res.system_reply || t('dialogue.errorNoUnderstand'),
       suggested_questions: res.suggested_questions || [],
       recommendations: res.recommendations || []
     });
@@ -285,7 +290,7 @@ const sendMessage = async () => {
     console.error('Dialogue failed', err);
     messages.value.push({
       role: 'assistant',
-      content: `对不起，小助手暂时开小差了（${err.message || '网络连接异常'}）。请稍后再试。`
+      content: t('dialogue.errorHelper')
     });
     scrollToBottom();
   }

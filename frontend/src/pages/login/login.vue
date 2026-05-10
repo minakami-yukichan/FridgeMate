@@ -3,41 +3,41 @@
     <view class="card">
       <!-- Title Area -->
       <view class="title-area">
-        <text class="title">{{ isLoginMode ? '欢迎回来' : '开启厨房之旅' }}</text>
-        <text class="subtitle">{{ isLoginMode ? '登录您的厨房决策助手' : '注册一个新账号' }}</text>
+        <text class="title">{{ isLoginMode ? $t('login.welcomeLogin') : $t('login.welcomeRegister') }}</text>
+        <text class="subtitle">{{ isLoginMode ? $t('login.descLogin') : $t('login.descRegister') }}</text>
       </view>
 
       <!-- Form Area -->
       <view class="form-area">
         <view class="input-item">
-          <text class="label">用户名</text>
-          <input 
-            class="input" 
-            type="text" 
-            v-model="form.username" 
-            placeholder="用户名长度在 2-20 位" 
+          <text class="label">{{ $t('login.username') }}</text>
+          <input
+            class="input"
+            type="text"
+            v-model="form.username"
+            :placeholder="$t('login.placeholderUsername')"
             placeholder-style="color: #c0c4cc"
           />
         </view>
 
         <view class="input-item" v-if="!isLoginMode">
-          <text class="label">邮箱 (选填)</text>
-          <input 
-            class="input" 
-            type="text" 
-            v-model="form.email" 
-            placeholder="请输入有效邮箱" 
+          <text class="label">{{ $t('login.email') }}</text>
+          <input
+            class="input"
+            type="text"
+            v-model="form.email"
+            :placeholder="$t('login.placeholderEmail')"
             placeholder-style="color: #c0c4cc"
           />
         </view>
 
         <view class="input-item">
-          <text class="label">密码</text>
-          <input 
-            class="input" 
-            type="password" 
-            v-model="form.password" 
-            placeholder="密码长度在 6-32 位" 
+          <text class="label">{{ $t('login.password') }}</text>
+          <input
+            class="input"
+            type="password"
+            v-model="form.password"
+            :placeholder="$t('login.placeholderPassword')"
             placeholder-style="color: #c0c4cc"
           />
         </view>
@@ -51,13 +51,13 @@
       <!-- Submit Button -->
       <view class="action-area">
         <button class="submit-btn" :loading="submitting" @click="handleSubmit">
-          {{ isLoginMode ? '登录' : '立即注册' }}
+          {{ isLoginMode ? $t('login.btnLogin') : $t('login.btnRegister') }}
         </button>
-        
+
         <!-- Toggle login/register mode -->
         <view class="toggle-mode" @click="toggleMode">
           <text class="toggle-text">
-            {{ isLoginMode ? '没有账号？去注册' : '已有账号？去登录' }}
+            {{ isLoginMode ? $t('login.toggleRegister') : $t('login.toggleLogin') }}
           </text>
         </view>
       </view>
@@ -67,10 +67,17 @@
 
 <script setup>
 import { ref, reactive } from 'vue';
+import { onShow } from '@dcloudio/uni-app';
+import { useI18n } from 'vue-i18n';
 import http from '../../utils/request';
 import { useUserStore } from '../../store/user';
 
 const userStore = useUserStore();
+const { t } = useI18n();
+
+onShow(() => {
+  uni.setNavigationBarTitle({ title: t('nav.login') });
+});
 
 // UI State
 const isLoginMode = ref(true);
@@ -98,12 +105,12 @@ const handleSubmit = async () => {
   errorMsg.value = ''; // Reset error
 
   if (!form.username || form.username.length < 2 || form.username.length > 20) {
-    errorMsg.value = '用户名长度需在2-20位';
+    errorMsg.value = t('login.errorUsernameLength');
     return;
   }
 
   if (!form.password || form.password.length < 6 || form.password.length > 32) {
-    errorMsg.value = '密码长度需在6-32位';
+    errorMsg.value = t('login.errorPasswordLength');
     return;
   }
 
@@ -117,8 +124,8 @@ const handleSubmit = async () => {
       });
 
       userStore.setLoginData(res);
-      uni.showToast({ title: '登录成功', icon: 'success' });
-      
+      uni.showToast({ title: t('login.successLogin'), icon: 'success' });
+
       setTimeout(() => {
         uni.reLaunch({ url: '/pages/index/index' });
       }, 1000);
@@ -128,14 +135,14 @@ const handleSubmit = async () => {
         username: form.username,
         password: form.password
       };
-      
+
       if (form.email && form.email.trim() !== '') {
         payload.email = form.email.trim();
       }
 
       await http.post('/api/user/register', payload);
 
-      uni.showToast({ title: '注册成功，请登录', icon: 'success' });
+      uni.showToast({ title: t('login.successRegister'), icon: 'success' });
       setTimeout(() => {
         isLoginMode.value = true;
         errorMsg.value = '';
@@ -143,15 +150,15 @@ const handleSubmit = async () => {
     }
   } catch (err) {
     // API errors (like wrong password) will be caught here
-    let msg = err.message || (isLoginMode.value ? '登录失败' : '注册失败');
-    
+    let msg = err.message || (isLoginMode.value ? t('login.errorLoginFailed') : t('login.errorRegisterFailed'));
+
     // Technical message mapping
     if (msg.toLowerCase().includes('unauthorized')) {
-      msg = '用户名或密码错误';
+      msg = t('login.errorInvalidCredentials');
     } else if (msg.toLowerCase().includes('already exists')) {
-      msg = '用户名已存在，请换一个吧';
+      msg = t('login.errorUsernameTaken');
     } else if (msg.toLowerCase().includes('not found')) {
-      msg = '用户不存在，请先注册';
+      msg = t('login.errorUserNotFound');
     }
     
     errorMsg.value = msg;

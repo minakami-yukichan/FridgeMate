@@ -1,7 +1,7 @@
 <template>
   <view class="profile-container">
     <view v-if="loading" class="loading-state">
-      <text>正在加载个人资料...</text>
+      <text>{{ $t('profile.loadingTitle') }}</text>
     </view>
 
     <view v-else class="content-wrapper">
@@ -12,75 +12,88 @@
         <text class="email" v-if="profile.email">{{ profile.email }}</text>
       </view>
 
+      <!-- Language selection card -->
+      <view class="lang-card">
+        <view class="section-title">{{ $t('profile.langTitle') }}</view>
+        <view class="lang-options">
+          <view :class="['lang-btn', userStore.language === 'zh' ? 'active' : '']" @click="switchLang('zh')">
+            {{ $t('profile.langZh') }}
+          </view>
+          <view :class="['lang-btn', userStore.language === 'en' ? 'active' : '']" @click="switchLang('en')">
+            {{ $t('profile.langEn') }}
+          </view>
+        </view>
+      </view>
+
       <!-- Preferences and goals configuration form -->
       <view class="form-card">
-        <view class="section-title">我的偏好设置</view>
+        <view class="section-title">{{ $t('profile.sectionPreferences') }}</view>
 
         <view class="form-item">
-          <text class="label">喜欢的菜系 (用逗号隔开)</text>
-          <input 
-            class="input" 
-            type="text" 
-            v-model="cuisinesInput" 
-            placeholder="例如: 粤菜, 川菜" 
+          <text class="label">{{ $t('profile.labelCuisines') }}</text>
+          <input
+            class="input"
+            type="text"
+            v-model="cuisinesInput"
+            :placeholder="$t('profile.placeholderCuisines')"
           />
         </view>
 
         <view class="form-item">
-          <text class="label">喜欢的口味 (用逗号隔开)</text>
-          <input 
-            class="input" 
-            type="text" 
-            v-model="flavorsInput" 
-            placeholder="例如: 清淡, 麻辣" 
+          <text class="label">{{ $t('profile.labelFlavors') }}</text>
+          <input
+            class="input"
+            type="text"
+            v-model="flavorsInput"
+            :placeholder="$t('profile.placeholderFlavors')"
           />
         </view>
 
         <view class="form-item">
-          <text class="label">饮食目标</text>
-          <input 
-            class="input" 
-            type="text" 
-            v-model="profile.diet_goal" 
-            placeholder="例如: 减脂, 增肌, 无" 
+          <text class="label">{{ $t('profile.labelDietGoal') }}</text>
+          <input
+            class="input"
+            type="text"
+            v-model="profile.diet_goal"
+            :placeholder="$t('profile.placeholderDietGoal')"
           />
         </view>
 
         <view class="form-item">
-          <text class="label">忌口与过敏信息 (用逗号隔开)</text>
-          <input 
-            class="input" 
-            type="text" 
-            v-model="allergiesInput" 
-            placeholder="例如: 花生, 海鲜" 
+          <text class="label">{{ $t('profile.labelAllergies') }}</text>
+          <input
+            class="input"
+            type="text"
+            v-model="allergiesInput"
+            :placeholder="$t('profile.placeholderAllergies')"
           />
         </view>
 
         <view class="form-item">
-          <text class="label">讨厌/不喜欢吃的食材 (用逗号隔开)</text>
-          <input 
-            class="input" 
-            type="text" 
-            v-model="dislikedInput" 
-            placeholder="例如: 香菜, 生姜" 
+          <text class="label">{{ $t('profile.labelDisliked') }}</text>
+          <input
+            class="input"
+            type="text"
+            v-model="dislikedInput"
+            :placeholder="$t('profile.placeholderDisliked')"
           />
         </view>
 
         <button class="save-btn" :loading="saving" @click="handleSave">
-          保存设置
+          {{ $t('profile.btnSave') }}
         </button>
       </view>
 
       <view class="menu-card">
         <view class="menu-item" @click="goToPrivateRecipes">
-          <text class="menu-title">我的私人菜谱</text>
+          <text class="menu-title">{{ $t('profile.menuMyRecipes') }}</text>
           <text class="menu-arrow">›</text>
         </view>
       </view>
 
       <!-- Logout action -->
       <button class="logout-btn" @click="handleLogout">
-        退出登录
+        {{ $t('profile.btnLogout') }}
       </button>
     </view>
 
@@ -88,23 +101,23 @@
     <view class="bottom-tab-bar">
       <view class="tab-item" @click="goToHome">
         <text class="icon">🏠</text>
-        <text class="label">首页</text>
+        <text class="label">{{ $t('common.tab.home') }}</text>
       </view>
       <view class="tab-item" @click="goToHistory">
         <text class="icon">🕒</text>
-        <text class="label">历史</text>
+        <text class="label">{{ $t('common.tab.history') }}</text>
       </view>
       <view class="tab-item tab-item-assistant" @click="goToDialogue">
         <text class="icon">🤖</text>
-        <text class="label">助手</text>
+        <text class="label">{{ $t('common.tab.assistant') }}</text>
       </view>
       <view class="tab-item" @click="goToShopping">
         <text class="icon">🛒</text>
-        <text class="label">清单</text>
+        <text class="label">{{ $t('common.tab.shopping') }}</text>
       </view>
       <view class="tab-item active">
         <text class="icon">👨‍🍳</text>
-        <text class="label">个人</text>
+        <text class="label">{{ $t('common.tab.profile') }}</text>
       </view>
     </view>
   </view>
@@ -113,10 +126,12 @@
 <script setup>
 import { ref, reactive } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
+import { useI18n } from 'vue-i18n';
 import http from '../../utils/request';
 import { useUserStore } from '../../store/user';
 
 const userStore = useUserStore();
+const { locale, t } = useI18n();
 const loading = ref(true);
 const saving = ref(false);
 
@@ -162,7 +177,7 @@ const handleSave = async () => {
   try {
     saving.value = true;
     await http.put('/api/user/profile', payload);
-    uni.showToast({ title: '保存成功', icon: 'success' });
+    uni.showToast({ title: t('profile.toastSaved'), icon: 'success' });
     fetchProfile();
   } catch (err) {
     console.error('Save profile failed', err);
@@ -173,8 +188,8 @@ const handleSave = async () => {
 
 const handleLogout = () => {
   uni.showModal({
-    title: '退出登录',
-    content: '确认退出登录吗？',
+    title: t('profile.modalLogoutTitle'),
+    content: t('profile.modalLogoutContent'),
     success: (res) => {
       if (res.confirm) {
         userStore.logout();
@@ -184,7 +199,14 @@ const handleLogout = () => {
   });
 };
 
+const switchLang = (lang) => {
+  userStore.setLanguage(lang);
+  locale.value = lang;
+  uni.showToast({ title: t('profile.toastLangChanged'), icon: 'success' });
+};
+
 onShow(() => {
+  uni.setNavigationBarTitle({ title: t('nav.profile') });
   fetchProfile();
 });
 
@@ -259,6 +281,53 @@ const goToPrivateRecipes = () => {
   .email {
     font-size: 12px;
     color: #a0aec0;
+  }
+}
+
+.lang-card {
+  background-color: #ffffff;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.02);
+  margin-bottom: 24px;
+  border: 1px solid #edf2f7;
+
+  .section-title {
+    font-size: 16px;
+    font-weight: bold;
+    color: #2d3748;
+    margin-bottom: 16px;
+    border-left: 4px solid #ff6b6b;
+    padding-left: 8px;
+    line-height: 1;
+  }
+
+  .lang-options {
+    display: flex;
+    gap: 12px;
+
+    .lang-btn {
+      flex: 1;
+      padding: 12px 16px;
+      border-radius: 8px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 600;
+      border: 1px solid #edf2f7;
+      background-color: #f7fafc;
+      color: #4a5568;
+      transition: all 0.2s ease;
+
+      &.active {
+        background: linear-gradient(135deg, #ff6b6b 0%, #ff8787 100%);
+        color: #ffffff;
+        border-color: #ff6b6b;
+      }
+
+      &:active {
+        transform: scale(0.98);
+      }
+    }
   }
 }
 

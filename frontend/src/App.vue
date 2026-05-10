@@ -1,8 +1,16 @@
 <script setup>
 import { onLaunch, onShow, onHide } from '@dcloudio/uni-app';
+import { useI18n } from 'vue-i18n';
+import { useUserStore } from './store/user';
+
+const { locale } = useI18n();
+const userStore = useUserStore();
 
 onLaunch(() => {
-  console.log('App Launch');
+  // Initialize language from user store
+  const savedLang = userStore.language || 'zh';
+  locale.value = savedLang;
+  console.log('App Launch - Language set to:', savedLang);
 });
 onShow(() => {
   console.log('App Show');
