@@ -99,10 +99,16 @@
 import { reactive, ref, computed } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
 import { useI18n } from 'vue-i18n';
+import i18n from '../../i18n/index';
 import http from '../../utils/request';
 
 const { t } = useI18n();
-const categories = computed(() => t('inventory.add.categories'));
+const categories = computed(() => {
+  const locale = i18n.global.locale.value;
+  const msgs = i18n.global.getLocaleMessage(locale);
+  const cats = msgs?.inventory?.add?.categories;
+  return Array.isArray(cats) ? cats : [];
+});
 const categoryIndex = ref(-1);
 const submitting = ref(false);
 const globalError = ref('');
@@ -125,7 +131,8 @@ const form = reactive({
 
 const onCategoryChange = (e) => {
   categoryIndex.value = e.detail.value;
-  form.ingredient_category = categories[categoryIndex.value];
+  const cats = categories.value;
+  form.ingredient_category = cats[categoryIndex.value];
 };
 
 const onDateChange = (e) => {

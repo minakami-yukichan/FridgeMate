@@ -68,7 +68,7 @@
           <!-- Category selector -->
           <view class="item-category-row">
             <text class="category-label">{{ $t('shopping.categoryLabel') }}</text>
-            <picker class="category-picker" :range="CATEGORIES" @change="(e) => item.ingredient_category = CATEGORIES[e.detail.value]">
+            <picker class="category-picker" :range="CATEGORIES" @change="(e) => onCategoryChange(item, e)">
               <view class="picker-box">
                 <text class="picker-text">{{ item.ingredient_category || $t('shopping.placeholderSelect') }}</text>
                 <text class="picker-arrow">▼</text>
@@ -126,6 +126,7 @@
 import { ref, computed } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
 import { useI18n } from 'vue-i18n';
+import i18n from '../../i18n/index';
 import http from '../../utils/request';
 
 const { t } = useI18n();
@@ -139,7 +140,12 @@ const pageSize = ref(20);
 const hasMore = ref(true);
 const loading = ref(false);
 
-const CATEGORIES = computed(() => t('shopping.categories'));
+const CATEGORIES = computed(() => {
+  const locale = i18n.global.locale.value;
+  const msgs = i18n.global.getLocaleMessage(locale);
+  const cats = msgs?.shopping?.categories;
+  return Array.isArray(cats) ? cats : [];
+});
 const buyingItem = ref({});
 const batchLoading = ref(false);
 
@@ -257,6 +263,11 @@ const deleteItem = async (item) => {
       }
     }
   });
+};
+
+const onCategoryChange = (item, e) => {
+  const cats = CATEGORIES.value;
+  item.ingredient_category = cats[e.detail.value];
 };
 
 const loadMore = () => {

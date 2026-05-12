@@ -233,7 +233,7 @@ export default {
 
   recipe: {
     detail: {
-      loadingTitle: 'Loading recipe details...',
+      loading: 'Loading recipe details...',
       ingredientMatch: 'Ingredient Match',
       have: 'Have: {count} items',
       missing: 'Missing: {count} items',
@@ -245,15 +245,15 @@ export default {
       btnAddToShoppingList: 'Add to Shopping List',
       btnNotReady: 'Need more ingredients',
       btnCookDone: 'I\'m done (auto-deduct from pantry)',
-      ingredientShortfallLabel: 'Missing',
-      ingredientLowLabel: 'Low',
-      modalFinishedTitle: 'Done Cooking!',
-      modalFinishedContent: 'Mark as cooked? This will automatically deduct ingredients from your pantry.',
+      statusMissing: 'Missing',
+      statusShort: 'Low',
+      modalCookTitle: 'Done Cooking!',
+      modalCookContent: 'Mark as cooked? This will automatically deduct ingredients from your pantry.',
       errorNotReady: 'Please have all ingredients ready. Names and units must match your pantry',
-      toastFinished: 'Cooking record saved',
+      toastCookSaved: 'Cooking record saved',
       toastUnfavorite: 'Removed from favorites',
       toastFavorite: 'Added to favorites',
-      toastAddShoppingList: 'Added to shopping list',
+      toastAddedToShoppingList: 'Added to shopping list',
       minUnit: 'minutes',
       matchLabel: 'Ingredient Match'
     },

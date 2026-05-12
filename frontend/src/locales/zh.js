@@ -233,7 +233,7 @@ export default {
 
   recipe: {
     detail: {
-      loadingTitle: '正在精心为您准备菜谱详情...',
+      loading: '正在精心为您准备菜谱详情...',
       ingredientMatch: '食材匹配',
       have: '已有: {count}种',
       missing: '缺少: {count}种',
@@ -245,15 +245,15 @@ export default {
       btnAddToShoppingList: '添加到购物清单',
       btnNotReady: '请先备齐食材',
       btnCookDone: '我做完了 (自动扣除库存)',
-      ingredientShortfallLabel: '缺失',
-      ingredientLowLabel: '不足',
-      modalFinishedTitle: '美味出炉',
-      modalFinishedContent: '标记为已烹饪？这会自动扣除库存中的对应食材。',
+      statusMissing: '缺失',
+      statusShort: '不足',
+      modalCookTitle: '美味出炉',
+      modalCookContent: '标记为已烹饪？这会自动扣除库存中的对应食材。',
       errorNotReady: '请先备齐所有食材，名称与单位需与冰箱库存一致',
-      toastFinished: '做菜记录已保存',
+      toastCookSaved: '做菜记录已保存',
       toastUnfavorite: '已取消收藏',
       toastFavorite: '已加入收藏',
-      toastAddShoppingList: '已加入购物单',
+      toastAddedToShoppingList: '已加入购物单',
       minUnit: '分钟',
       matchLabel: '食材匹配'
     },
