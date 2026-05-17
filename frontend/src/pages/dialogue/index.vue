@@ -373,13 +373,17 @@ const sendMessage = async () => {
   scrollToBottom();
 
   try {
+    console.log('[SendMessage] Sending request with message:', msg);
     const res = await http.post('/api/recommend/by-dialogue', {
       session_id: sessionId.value,
       message: msg
     });
 
+    console.log('[SendMessage] Response received:', res);
+
     if (res.session_id) sessionId.value = res.session_id;
 
+    console.log('[SendMessage] Adding assistant message with reply:', res.system_reply);
     messages.value.push({
       role: 'assistant',
       content: res.system_reply || t('dialogue.errorNoUnderstand'),
@@ -389,7 +393,11 @@ const sendMessage = async () => {
 
     scrollToBottom();
   } catch (err) {
-    console.error('Dialogue failed', err);
+    console.error('[SendMessage] Error occurred:', err);
+    console.error('[SendMessage] Error type:', typeof err);
+    console.error('[SendMessage] Error message:', err?.message);
+    console.error('[SendMessage] Error details:', err);
+
     messages.value.push({
       role: 'assistant',
       content: t('dialogue.errorHelper')

@@ -4,7 +4,7 @@ import i18n from '../i18n/index';
 
 const http = new Request({
   baseURL: import.meta.env.VITE_API_BASE_URL || '',
-  timeout: 10000,
+  timeout: 120000,  // 120s timeout for LLM API calls (Deep Seek can be slow)
   header: {
     'Content-Type': 'application/json'
   }

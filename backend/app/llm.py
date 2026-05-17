@@ -46,8 +46,10 @@ def extract_requirements(user_text: str, collected: dict) -> dict:
 只输出 JSON，不要解释。
 """
     max_retries = 3
+    print(f"[LLM] Starting extract_requirements with input: {user_text[:50]}")  # DEBUG
     for attempt in range(max_retries):
         try:
+            print(f"[LLM] extract_requirements attempt {attempt + 1}/{max_retries}")  # DEBUG
             logger.info(f"extract_requirements attempt {attempt + 1}/{max_retries}")
             start_time = time.time()
 
@@ -62,6 +64,7 @@ def extract_requirements(user_text: str, collected: dict) -> dict:
                 response_format={"type": "json_object"},
             )
             elapsed = time.time() - start_time
+            print(f"[LLM] extract_requirements succeeded in {elapsed:.2f}s")  # DEBUG
             logger.info(f"extract_requirements succeeded in {elapsed:.2f}s")
 
             content = resp.choices[0].message.content or "{}"
@@ -78,6 +81,7 @@ def extract_requirements(user_text: str, collected: dict) -> dict:
             raise
         except Exception as exc:
             elapsed = time.time() - start_time if 'start_time' in locals() else 0
+            print(f"[LLM] extract_requirements attempt {attempt + 1} FAILED after {elapsed:.2f}s: {type(exc).__name__}: {str(exc)[:100]}")  # DEBUG
             logger.warning(f"extract_requirements attempt {attempt + 1} failed after {elapsed:.2f}s: {type(exc).__name__}: {exc}")
 
             if attempt < max_retries - 1:

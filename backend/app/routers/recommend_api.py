@@ -83,6 +83,7 @@ def by_dialogue(
     current_user: User = Depends(get_current_user),
 ):
     try:
+        print(f"[DIALOGUE] Starting by_dialogue with message: {payload.message}")  # DEBUG
         session_id = payload.session_id or f"sess_{uuid4().hex[:12]}"
         session_state = _SESSIONS.get(
             session_id,
@@ -99,7 +100,10 @@ def by_dialogue(
             },
         )
 
+        print(f"[DIALOGUE] Calling extract_requirements")  # DEBUG
         merged = extract_requirements(payload.message, session_state["collected"])
+        print(f"[DIALOGUE] extract_requirements returned: {merged}")  # DEBUG
+
         session_state["collected"] = {
             "cuisine": merged.get("cuisine"),
             "flavor": merged.get("flavor"),
@@ -115,7 +119,10 @@ def by_dialogue(
             for key in ("cuisine", "flavor", "servings", "max_time", "diet_goal")
             if session_state["collected"].get(key)
         )
+        print(f"[DIALOGUE] filled_count: {filled_count}, collected: {session_state['collected']}")  # DEBUG
+
         if filled_count < 2:
+            print(f"[DIALOGUE] Stage: clarifying (filled_count < 2)")  # DEBUG
             system_reply = generate_chat_reply(
                 collected=session_state["collected"],
                 stage="clarifying",
@@ -134,9 +141,13 @@ def by_dialogue(
                 collected_requirements=session_state["collected"],
                 recommendations=None,
             )
+            print(f"[DIALOGUE] Returning clarifying response: {system_reply}")  # DEBUG
             return success(data.model_dump())
 
+        print(f"[DIALOGUE] Stage: result (filled_count >= 2)")  # DEBUG
         recommendations, _ = recommend_by_inventory(db, current_user, limit=5, only_in_stock=False)
+        print(f"[DIALOGUE] Got {len(recommendations)} recommendations")  # DEBUG
+
         system_reply = generate_chat_reply(
             collected=session_state["collected"],
             stage="result",
@@ -150,9 +161,12 @@ def by_dialogue(
             collected_requirements=session_state["collected"],
             recommendations=recommendations,
         )
+        print(f"[DIALOGUE] Returning result response with {len(recommendations)} recipes")  # DEBUG
         return success(data.model_dump())
-    except BizException:
+    except BizException as exc:
+        print(f"[DIALOGUE] BizException: {exc}")  # DEBUG
         raise
     except Exception as exc:
+        print(f"[DIALOGUE] Exception: {type(exc).__name__}: {exc}")  # DEBUG
         logger.error(f"by_dialogue error: {exc}")
         raise BizException(5000, "对话服务暂时不可用，请稍后重试") from exc
