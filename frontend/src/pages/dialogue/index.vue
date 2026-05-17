@@ -207,13 +207,21 @@ const QUICK_REPLY_MAP = computed(() => {
 
   return {
     // Cuisine keyword patterns → cuisine options
-    '菜系|什么菜|偏好.*菜': { options: quickReplies.cuisineOptions || FALLBACK_QUICK_REPLIES.cuisineOptions },
+    '菜系|什么菜|偏好.*菜|川菜|粤菜|浙菜|湘菜|素菜|家常菜': {
+      options: quickReplies.cuisineOptions || FALLBACK_QUICK_REPLIES.cuisineOptions
+    },
     // Servings keyword patterns → servings options
-    '几个人|人数|多少人': { options: quickReplies.servingsOptions || FALLBACK_QUICK_REPLIES.servingsOptions },
+    '几个人|人数|多少人|一个人|两个人|三个人|四个人|朋友|聚餐|约会': {
+      options: quickReplies.servingsOptions || FALLBACK_QUICK_REPLIES.servingsOptions
+    },
     // Time keyword patterns → time options
-    '多久|时间|要.*长': { options: quickReplies.timeOptions || FALLBACK_QUICK_REPLIES.timeOptions },
+    '多久|时间|要.*长|快手|分钟|小时|15|30|60': {
+      options: quickReplies.timeOptions || FALLBACK_QUICK_REPLIES.timeOptions
+    },
     // Flavor keyword patterns → flavor options
-    '口味|清淡|辣|喜欢': { options: quickReplies.flavorOptions || FALLBACK_QUICK_REPLIES.flavorOptions }
+    '口味|清淡|辣|喜欢|微辣|麻辣|减脂|低脂|高蛋白|健身': {
+      options: quickReplies.flavorOptions || FALLBACK_QUICK_REPLIES.flavorOptions
+    }
   };
 });
 
@@ -229,6 +237,42 @@ const getQuickReplies = (question) => {
     }
   }
   return null;
+};
+
+// 调试函数：检查所有快捷回复映射是否正常
+const debugQuickReplies = () => {
+  const qr = t('dialogue.quickReplies');
+  const quickReplies = (qr && typeof qr === 'object') ? qr : FALLBACK_QUICK_REPLIES;
+
+  const allOptions = [
+    ...quickReplies.cuisineOptions,
+    ...quickReplies.servingsOptions,
+    ...quickReplies.timeOptions,
+    ...quickReplies.flavorOptions
+  ];
+
+  console.log('=== Quick Reply Mapping Debug ===');
+  const mappingStatus = allOptions.map(opt => {
+    const replies = getQuickReplies(opt.text);
+    const status = replies ? '✅' : '❌';
+    return {
+      display: opt.display,
+      text: opt.text,
+      hasMapped: !!replies,
+      status
+    };
+  });
+
+  console.table(mappingStatus);
+
+  const unmappedOptions = mappingStatus.filter(m => !m.hasMapped);
+  if (unmappedOptions.length > 0) {
+    console.error('❌ Unmapped options:', unmappedOptions.map(m => m.display));
+  } else {
+    console.log('✅ All options are mapped correctly!');
+  }
+
+  return mappingStatus;
 };
 
 const getRandomWelcome = () => {
@@ -306,6 +350,10 @@ onShow(() => {
     console.log('[Dialogue] Messages empty, calling initializeWelcome');
     initializeWelcome();
   }
+  // Debug: Check quick reply mappings
+  setTimeout(() => {
+    debugQuickReplies();
+  }, 500);
 });
 
 const sendSuggested = (q) => {
